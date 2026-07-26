@@ -21,6 +21,9 @@ env/
 # Data placeholders
 data/wltp_cycle.csv
 
+# Sibling project — its own separate git repo, never part of this one
+neural-aero/
+
 # OS
 .DS_Store
 Thumbs.db
