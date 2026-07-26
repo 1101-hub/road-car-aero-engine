@@ -780,6 +780,8 @@ function render(){
   const dragLo = Math.max((lb.dCd - lb.dCd_unc) / state.car.Cd * 100, 0);
   const dragHi = (lb.dCd + lb.dCd_unc) / state.car.Cd * 100;
   const trees = Math.max(1, Math.round(co2(lb) * 1000 / (21 * life)));
+  const co2t = co2(lb);
+  const co2str = co2t >= 1 ? co2t.toFixed(1) + " tonnes" : Math.round(co2t * 1000) + " kg";
   const breaker = state.car.belly_ok === false
     ? '<div class="under" style="color:var(--warn)">one caution: this car sits '
       + 'low \u2014 measure your clearance before fitting anything under the body</div>'
@@ -808,10 +810,10 @@ function render(){
     + '<div class="stat"><div class="lab"><span>parts, fitted by you</span><output>\u20b9'
       + inr.format(lb.cost_lo) + "\u2013" + inr.format(lb.cost_hi) + "</output></div>"
       + '<div class="under">local prices vary \u2014 treat this as a shopping budget</div></div>'
-    + '<div class="stat"><div class="lab"><span>cleaner air</span><output>\u2248 '
-      + trees + " trees\u2019 worth</output></div>"
-      + '<div class="under">CO\u2082 avoided over the car\u2019s life, counted as the work of '
-      + trees + " grown trees</div>" + breaker + "</div>"
+    + '<div class="stat"><div class="lab"><span>CO\u2082 kept out of the air</span><output>\u2248 '
+      + co2str + "</output></div>"
+      + '<div class="under">over the car\u2019s life \u2014 about ' + trees
+      + " grown trees\u2019 worth of work</div>" + breaker + "</div>"
     + '<div class="under" style="margin-top:10px">for the curious: \u0394Cd '
     + lb.dCd.toFixed(3) + " \u00b1 " + lb.dCd_unc.toFixed(3)
     + (state.custom ? " \u00b7 custom car: extra \u00b115% already included" : "")
@@ -822,6 +824,8 @@ function render(){
   tbox.innerHTML = "";
   state.car.tiers.forEach(t => {
     const tm = money(t);
+    const tco2 = co2(t);
+    const tco2str = tco2 >= 1 ? tco2.toFixed(1) + " t" : Math.round(tco2 * 1000) + " kg";
     const el = document.createElement("div");
     el.className = "tier";
     const dots = t.mods.map(x => {
@@ -838,6 +842,7 @@ function render(){
       + '<div class="kv"><span>shopping budget</span><span>\u20b9' + inr.format(t.cost_lo)
       + "\u2013" + inr.format(t.cost_hi) + "</span></div>"
       + '<div class="kv"><span>money back</span><span>' + paybackStr(t, tm) + "</span></div>"
+      + '<div class="kv"><span>CO₂ saved</span><span>≈ ' + tco2str + " over its life</span></div>"
       + '<div class="kv"><span>paperwork</span><span>'
       + (t.legal_as_is
          ? '<span style="color:var(--ok)">none \u2713</span>'
