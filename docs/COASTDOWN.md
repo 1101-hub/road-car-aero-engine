@@ -19,13 +19,17 @@ official WLTP figures), reduced to what a phone can do.
 
 ## What you need
 
-- A GPS speed logger app (1 Hz logging, exports CSV), or an OBD-II Bluetooth
-  dongle with a logging app. GPS speed is accurate to ~0.2 km/h once moving —
-  good enough.
+- A GPS speed logger that exports CSV. **10 Hz is much better than 1 Hz**: in
+  simulation it cuts the scatter of the result about threefold (a dedicated
+  10 Hz GNSS logger or a 10 Hz-capable phone app). An OBD-II Bluetooth dongle
+  with a logging app also works. GPS speed is accurate to ~0.2 km/h once moving.
 - The car's mass with you in it: kerb weight (from the registration papers)
   + your weight + fuel. Accuracy to ±20 kg is fine.
-- A calm day. Wind is the biggest error source; below ~8 km/h wind is usable,
-  still air at dawn is best.
+- A calm day. Gusts are the biggest error source: steady wind cancels between
+  directions, but gusts do not. Still air at dawn is best.
+- The **air temperature** (and your altitude, if you are not near sea level):
+  CdA is computed from air density, and a 35 °C day reads ~9% differently from
+  the textbook 15 °C.
 
 ## Procedure
 
@@ -38,22 +42,25 @@ official WLTP figures), reduced to what a phone can do.
 4. Log until you're below **~20 km/h**, then pull away safely.
 5. **Repeat in the opposite direction** on the same stretch. This is not
    optional: averaging opposite directions cancels road slope and any steady
-   wind. Do at least 2 runs each way; 3+ each way is better.
-6. Export each run as CSV: two columns, `time_s, speed_kmh` (or m/s — the
-   loader autodetects).
+   wind. Do at least 2 runs each way; more is better (see below).
+6. Export each run as CSV: two columns, `time_s, speed_kmh` (or `speed_ms`).
+   Name the speed column so the loader knows the units; GPS dropouts (blank
+   cells) and duplicated timestamps are handled.
 
 ## Analysis
 
 ```bash
 python -m core.coastdown run_north1.csv run_south1.csv run_north2.csv run_south2.csv \
-       --mass 1010 --area 2.04
+       --mass 1010 --area 2.04 --temp 31 --altitude 200
 ```
 
 The tool fits the road-load equation `F = F0 + F1·v + F2·v²` to your logs and
 reports:
 
 - **CdA ± uncertainty** — your car's measured drag area (the v² coefficient is
-  the aerodynamics; nothing else grows with speed squared),
+  the aerodynamics; nothing else grows with speed squared). The band is the
+  larger of the regression error and the run-to-run spread, widened for small
+  numbers of runs; in simulation it covers the truth ~70% of the time,
 - **Crr** — rolling resistance, from the constant term,
 - **Cd**, if you pass the frontal area.
 
@@ -63,26 +70,42 @@ closed-loop honesty check the panel solver gets from the analytic sphere.
 
 ## The experiment that matters
 
-1. Baseline: 4–6 runs, get CdA₁.
-2. Fit **wheel covers** (the cheapest modification, and the only one — with an
-   underbody panel — that needs no RTO approval; see `core/compliance.py`).
-3. Same day, same road, same tyre pressures: 4–6 runs, get CdA₂.
-4. **CdA₁ − CdA₂ is the measured effect of the modification on your car.**
+First, know what this method can resolve. A Monte Carlo study of this fitter
+(simulated coastdowns with GPS noise, random road slope and gusty wind) gives
+the smallest change in CdA it detects at 2σ with 80% probability, using 8
+run-pairs (16 runs) before and 8 after:
 
-The model in this repository predicts that difference is worth about
-ΔCd ≈ 0.011 (≈ 0.022 m² on a Swift) — with the honest caveat that a single
-modification's effect sits near the resolution limit of a phone-GPS coastdown,
-so take the full set of runs and mind the error bars. Whether the measurement
-confirms or corrects the prediction, you'll know something no simulation could
-have told you.
+| Logger and conditions | Smallest detectable change |
+|---|---|
+| 1 Hz phone GPS, calm | ~11% of CdA |
+| **10 Hz GPS, calm** | **~4% of CdA** |
+| 10 Hz GPS, 0.5 m/s gusts | ~12% |
+| 10 Hz GPS, 1 m/s gusts | ~24% |
+
+**Wheel covers alone (~3% of CdA on a Swift) are below that floor.** A
+before/after test of them alone will not resolve anything, however carefully it
+is done. Test the two parts that need no RTO approval together instead:
+
+1. Baseline: 8 run-pairs on a still morning with a 10 Hz logger, CdA₁.
+2. Fit **wheel covers + an underbody panel** (the two modifications that need no
+   RTO approval; see `core/compliance.py`).
+3. Same week, same road, same tyre pressures, similar temperature: 8 run-pairs,
+   CdA₂.
+4. **CdA₁ − CdA₂ is the measured effect of the set on your car.**
+
+The model predicts that set is worth ΔCd ≈ 0.035 on a Swift (≈ 0.07 m², ~10% of
+CdA), comfortably above the floor. Whether the measurement confirms or corrects
+the prediction, you'll know something no simulation could have told you.
 
 ## Error sources, honestly
 
 | Source | Size | Mitigation |
 |---|---|---|
-| Wind | Large — biggest single error | Calm day; both directions; average |
+| Wind (steady) | Large one-way | Both directions, same stretch — it cancels |
+| Gusts | Large; does NOT cancel | Still morning; more run-pairs |
 | Road slope | Large if one-way | Both directions, same stretch |
 | GPS speed noise | ~0.2 km/h | Windowed slope fitting (done by the tool) |
+| Logging rate | 1 Hz ~3× noisier than 10 Hz | Use a 10 Hz logger |
 | Mass estimate | ±2% | Scales all forces equally — ±2% on CdA |
 | Rotating inertia | ±3% | Standard 1.04 factor applied and stated |
-| Temperature/density | ±2% per 6 °C | Note air temp; ρ = 1.225 assumed |
+| Temperature/density | ±2% per 6 °C | Pass `--temp` (and `--altitude`) |
