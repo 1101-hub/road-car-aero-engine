@@ -217,21 +217,52 @@ VALIDATION_SET = [k for k in ALL_CARS
                   if "estimat" not in INDIAN_CARS[k]["Cd_source"].lower()]
 
 
-@pytest.mark.parametrize("key", VALIDATION_SET)
+NON_SUV_VALIDATION = [k for k in VALIDATION_SET
+                      if INDIAN_CARS[k]["archetype"] != "suv"]
+
+
+@pytest.mark.parametrize("key", NON_SUV_VALIDATION)
 def test_cd_within_15_percent_of_published(key):
     """
-    Predicted Cd within +/-15% of the manufacturer figure.
+    Predicted Cd within +/-15% of the manufacturer figure, for hatchbacks and
+    sedans. SUVs have their own, documented test below.
 
     Cars whose reference Cd is itself an ESTIMATE (flagged in their Cd_source
-    — Scorpio-N, Baleno, Punch) are excluded, and honestly so: a model cannot
-    be validated against a guess. They still get recommendations, because
-    modification DELTAS depend on the budget structure, not on nailing the
-    absolute baseline — but they contribute nothing to the accuracy claim.
+    — Nexon, Scorpio-N, Baleno, Punch) are excluded, and honestly so: a model
+    cannot be validated against a guess. They still get recommendations,
+    because modification DELTAS depend on the budget structure, not on nailing
+    the absolute baseline — but they contribute nothing to the accuracy claim.
     """
     r = solve_car(key)
     err = abs(r["Cd"] - r["Cd_reference"]) / r["Cd_reference"] * 100
     assert err < 15.0, \
         f"{key}: Cd={r['Cd']:.3f} vs published {r['Cd_reference']:.3f} ({err:.1f}% off)"
+
+
+def test_validation_rms_over_published_cars():
+    """RMS error over every car with a published Cd."""
+    errs = [(solve_car(k)["Cd"] - INDIAN_CARS[k]["reference_Cd"])
+            / INDIAN_CARS[k]["reference_Cd"] for k in VALIDATION_SET]
+    rms = float(np.sqrt(np.mean(np.square(errs)))) * 100
+    assert rms < 10.0, f"validation RMS {rms:.1f}%"
+
+
+def test_suv_underprediction_is_present_and_documented():
+    """
+    A 2D side section cannot see an SUV's plan-view drag — square corners, roof
+    rails, flared arches, A-pillar vortices — and the model under-predicts SUVs.
+    Before the mesh was converged, a ~6% discretisation error inflated every Cd
+    and partly masked this (Creta -13.5%); on the converged mesh the Creta sits
+    about -17% below its published figure.
+
+    Like the Ahmed-body 30-degree miss in the 3D solver, this is a documented
+    limitation, and the test holds it in place: if the SUV error ever vanishes,
+    either the model gained real 3D physics (update the docs and this test) or a
+    constant was bent to hide it (don't).
+    """
+    r = solve_car("hyundai_creta")
+    err = (r["Cd"] - r["Cd_reference"]) / r["Cd_reference"] * 100
+    assert -25.0 < err < -5.0, f"Creta error {err:+.1f}%: the documented SUV bias moved"
 
 
 @pytest.mark.parametrize("key", ALL_CARS)
@@ -266,13 +297,16 @@ def test_solution_converges_with_panel_count(key):
     resolved a sharper, more unphysical suction spike on the panels approaching
     it, dragging Cd down by 15% from 200 to 900 panels.
 
-    Checked over the converged range; 200 panels is simply too coarse to
-    resolve the tail.
+    A third bug hid behind the old test range of 400-900 panels: the NOSE was
+    a sharp corner, its suction spike deepened with every refinement, and at
+    1000 panels (sedans) or 3000 (the Swift) it undercut the roof suction peak
+    — separation jumped to the nose and Cd collapsed 25-40%. The test range
+    now runs well past the default so a cliff like that cannot hide again.
     """
     p, _ = get_car_params(key)
-    cds = [solve(p, n_panels=n)["Cd"] for n in (400, 500, 600, 900)]
+    cds = [solve(p, n_panels=n)["Cd"] for n in (1000, 1500, 2000, 3000)]
     spread = max(cds) - min(cds)
-    assert spread < 0.02, \
+    assert spread < 0.01, \
         f"{key}: Cd not converged: {[f'{c:.4f}' for c in cds]} (spread {spread:.4f})"
 
 
@@ -280,6 +314,18 @@ def test_solution_converges_with_panel_count(key):
 def test_separation_point_is_mesh_independent(key):
     """The separation point must not move with the mesh — see above."""
     p, _ = get_car_params(key)
-    seps = [solve(p, n_panels=n)["sep_x"] for n in (300, 500, 800)]
+    seps = [solve(p, n_panels=n)["sep_x"] for n in (500, 1500, 3000)]
     assert max(seps) - min(seps) < 0.03, \
         f"{key}: separation moved with the mesh: {[f'{s:.3f}' for s in seps]}"
+
+
+@pytest.mark.parametrize("key", ALL_CARS)
+def test_fine_mesh_never_separates_at_the_nose(key):
+    """At a resolution well above the default, separation must still be on the
+    rear of the car and the nose suction must stay bounded (it is filleted)."""
+    p, _ = get_car_params(key)
+    r = solve(p, n_panels=2500)
+    n_up = r["meta"]["n_upper"]
+    xc = r["pg"]["xc"][:n_up]
+    assert r["sep_x"] > 0.6, f"{key}: separation at x={r['sep_x']:.3f}"
+    assert r["Cp"][:n_up][xc < 0.1].min() > -1.5, f"{key}: nose suction spike"

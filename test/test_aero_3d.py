@@ -275,9 +275,25 @@ def test_dalembert_residual_shrinks_with_refinement():
 
 def test_ahmed_square_back_cd_is_in_range(ahmed_0):
     """Square back = pure base-drag problem = what this solver is for.
-    Published: 0.250. Demand the right neighbourhood, not the third decimal."""
+    Published: 0.250. Coarse mesh: demand the right neighbourhood."""
     mesh, sol = ahmed_0
     assert 0.15 < sol.Cd < 0.50, f"Cd = {sol.Cd:.3f}"
+
+
+def test_ahmed_square_back_matches_published_on_the_default_mesh():
+    """
+    With the nose rounded in plan view as well as side view (the real body is
+    rounded on ALL leading edges), the square back lands within 10% of the
+    published 0.250 and converges toward it: 0.267, 0.259, 0.256 at 1088, 1920,
+    3808 triangles. Without the plan-view rounding it read 0.371, 0.355, 0.338 —
+    +42% on the default mesh — because the missing leading-edge suction on the
+    vertical front edges left ~0.10 Cd of forebody drag that Ahmed measured at
+    ~0.02.
+    """
+    rounded = solve_3d(make_ahmed_body(0.0), L_ref=1.044).Cd
+    sharp = solve_3d(make_ahmed_body(0.0, plan_rounding=False), L_ref=1.044).Cd
+    assert abs(rounded - 0.250) / 0.250 < 0.10, f"square back Cd {rounded:.3f}"
+    assert abs(rounded - 0.250) < abs(sharp - 0.250)
 
 
 def test_ahmed_drag_is_never_negative(ahmed_0, ahmed_30):

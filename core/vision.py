@@ -24,7 +24,9 @@ validated against ground truth for free: render each of the ten known cars, run
 the extractor, and check it recovers the geometry the solver started from. That
 closed-loop check (test_vision.py) is the same honesty pattern as the analytic
 sphere and the synthetic coastdown. Measured across all ten cars it recovers Cd
-to a mean of 2.6% — smaller than the drag model's own validation error.
+to a mean of 3.4% (max 7.3%) — smaller than the drag model's own validation
+error. It is a SELF-CONSISTENCY check: the silhouette is rendered from the
+solver's own geometry, so it proves the inverse, not robustness to photos.
 
 No neural network. No training set. No black box. The "AI" here is geometric
 inference that inverts a physics model, and it is checked against that physics.
@@ -66,7 +68,7 @@ from typing import Optional, Tuple, List, Dict
 
 from scipy import ndimage
 
-from core.panel_solver import ARCHETYPES, solve, get_car_params
+from core.panel_solver import ARCHETYPES, solve, get_car_params, N_PANELS
 from core.geometry import build_profile
 
 
@@ -85,8 +87,9 @@ these factors the closed-loop recovery tightens to a few percent."""
 
 VISION_CD_UNCERTAINTY = 0.06
 """Relative 1-sigma uncertainty the vision step adds to a recovered Cd. The
-closed-loop recovery on clean rendered silhouettes is 2.6% mean / 4.1% max; 6%
-carries that plus the extra scatter a real, imperfectly-segmented photo brings.
+closed-loop recovery on clean rendered silhouettes is 3.4% mean / 7.3% max; 6%
+is a round figure for that plus the extra scatter of a real photo — itself an
+assumption, since no real photographs have been measured.
 Combined in quadrature with the drag model's own error downstream."""
 
 
@@ -144,6 +147,29 @@ def clean_mask(mask: np.ndarray) -> np.ndarray:
         sizes = ndimage.sum(np.ones_like(labels), labels, range(1, n + 1))
         mask = labels == (int(np.argmax(sizes)) + 1)
     return ndimage.binary_fill_holes(mask)
+
+
+def _level_ground(mask: np.ndarray) -> np.ndarray:
+    """
+    Rotate the silhouette so the road is level.
+
+    The lowest pixel in the front half and in the rear half of the car are the
+    two tyre contact patches; the line through them is the road. A phone held a
+    couple of degrees off level otherwise tilts every angle the extractor
+    measures: at 2 degrees of roll the body type was misread on 4 of 10 cars,
+    at 5 degrees the recovered Cd was off by a third.
+    """
+    cols = np.where(mask.any(axis=0))[0]
+    x0, x1 = int(cols.min()), int(cols.max())
+    bottom = np.array([np.where(mask[:, c])[0].max() for c in range(x0, x1 + 1)])
+    n = len(bottom)
+    a = int(np.argmax(bottom[: int(0.45 * n)]))
+    b = int(0.55 * n) + int(np.argmax(bottom[int(0.55 * n):]))
+    ang = float(np.degrees(np.arctan2(bottom[b] - bottom[a], b - a)))
+    if abs(ang) < 0.2:
+        return mask
+    rotated = ndimage.rotate(mask.astype(float), ang, order=0, reshape=True) > 0.5
+    return clean_mask(rotated)
 
 
 def _orient_nose_left(mask: np.ndarray) -> np.ndarray:
@@ -222,6 +248,7 @@ def extract_shape(mask: np.ndarray) -> ShapeEstimate:
       * wheelbase     = spacing of the two ground-contact patches.
     """
     mask = clean_mask(mask)
+    mask = _level_ground(mask)
     mask = _orient_nose_left(mask)
     xs, xn, y_top, y_bot, length_px = _envelopes(mask)
     notes = []
@@ -264,11 +291,22 @@ def extract_shape(mask: np.ndarray) -> ShapeEstimate:
 
     archetype = classify_archetype(rw_angle, trunk_norm, H)
 
-    # sanity: a real car silhouette has a roof between windshield and backlight
-    confident = (0.25 < roof_start_n < roof_end_n < 0.99
-                 and 35 < ws_angle < 80 and 20 < rw_angle < 90)
+    # sanity: a real car silhouette has a roof between windshield and backlight,
+    # two wheels on the ground, a tail, and daylight under the floor. The check
+    # used to stop at the roof and the two rakes — and a mask with a ground
+    # shadow fused under it (no wheels found, "tail" 2% of the height, zero
+    # clearance) sailed through as confident, returning Cd 0.047 for a Dzire.
+    # (roof_end may reach the very tail: an SUV's tailgate is near-vertical, and
+    # an earlier "< 0.99" bound flagged every clean SUV as not car-shaped.)
+    confident = (0.25 < roof_start_n < roof_end_n <= 1.0
+                 and 35 < ws_angle < 80 and 20 < rw_angle < 90
+                 and len(centres) >= 2
+                 and 0.40 < trunk_norm <= 1.0
+                 and clearance_norm > 0.02
+                 and 0.25 < H < 0.55)
     if not confident:
-        notes.append("silhouette did not look car-shaped; check the mask")
+        notes.append("silhouette did not look car-shaped (a shadow or the ground "
+                     "in the mask?); check the mask before trusting the result")
 
     return ShapeEstimate(
         height_to_length=H, windshield_angle_deg=ws_angle,
@@ -301,7 +339,7 @@ def estimate_car(mask: np.ndarray,
                  wheelbase_m: Optional[float] = None,
                  length_m: Optional[float] = None,
                  width_m: Optional[float] = None,
-                 n_panels: int = 400) -> CarEstimate:
+                 n_panels: int = N_PANELS) -> CarEstimate:
     """
     Full reconstruction: silhouette (+ one real length) -> solved car.
 
@@ -343,12 +381,22 @@ def estimate_car(mask: np.ndarray,
         "Cd_range": ARCHETYPES[shape.archetype]["Cd_range"],
     })
     result = solve(params, n_panels=n_panels)
+    _check_plausible(shape, result["Cd"])
 
     return CarEstimate(
         params=params, length_m=length, height_m=height, width_m=width,
         frontal_area_m2=A, archetype=shape.archetype, Cd=result["Cd"],
         Cd_uncertainty=VISION_CD_UNCERTAINTY, shape=shape,
         scale_source=scale_source)
+
+
+def _check_plausible(shape: "ShapeEstimate", Cd: float) -> None:
+    """No production car has Cd below 0.20 or above 0.60; a recovered shape
+    that solves outside that range was misread, whatever else looked fine."""
+    if not 0.20 <= Cd <= 0.60:
+        shape.confident = False
+        shape.notes.append(f"recovered Cd {Cd:.3f} is outside the range of real "
+                           f"cars (0.20-0.60): the shape was misread")
 
 
 # ════════════════════════════════════════════════════════════════
@@ -363,7 +411,7 @@ def estimate_from_landmarks(points: Dict[str, Tuple[float, float]],
                             wheelbase_m: Optional[float] = None,
                             length_m: Optional[float] = None,
                             width_m: Optional[float] = None,
-                            n_panels: int = 400) -> CarEstimate:
+                            n_panels: int = N_PANELS) -> CarEstimate:
     """
     Reconstruct a car from tapped landmark PIXELS — no mask, no segmentation.
 
@@ -373,9 +421,27 @@ def estimate_from_landmarks(points: Dict[str, Tuple[float, float]],
         it ports to a few lines of browser JavaScript and never fails on a
         cluttered background.
     """
-    def P(name):
+    def P0(name):
         x, y = points[name]
         return np.array([float(x), -float(y)])       # flip to y-up
+
+    # "front_wheel" / "rear_wheel" are where each TYRE TOUCHES THE ROAD — not
+    # the hub. They are the road: rotate every landmark so the line through
+    # them is level before measuring. A phone held 2 degrees off level used to
+    # flip the body-type classification on 4 of 10 cars. (Tapping the hub
+    # instead of the contact patch reads the car ~20% short, so the web page
+    # says where to tap.)
+    fw0, rw0 = P0("front_wheel"), P0("rear_wheel")
+    th = float(np.arctan2(rw0[1] - fw0[1], rw0[0] - fw0[0]))
+    if th > np.pi / 2:
+        th -= np.pi
+    elif th < -np.pi / 2:
+        th += np.pi
+    c, s = np.cos(-th), np.sin(-th)
+    rot = np.array([[c, -s], [s, c]])
+
+    def P(name):
+        return fw0 + rot @ (P0(name) - fw0)
 
     fw, rw = P("front_wheel"), P("rear_wheel")
     nose, wb_base = P("nose"), P("windshield_base")
@@ -384,8 +450,7 @@ def estimate_from_landmarks(points: Dict[str, Tuple[float, float]],
     ground_y = min(fw[1], rw[1])                      # wheels sit on the road
     roof_y = max(rf[1], rr[1])
     height_px = roof_y - ground_y
-    length_px = abs(rr[0] - nose[0]) + abs(nose[0] - fw[0]) * 0  # nose..tail span
-    length_px = abs(max(rf[0], rr[0], tt[0]) - nose[0])
+    length_px = abs(max(rf[0], rr[0], tt[0]) - nose[0])   # nose..tail span
     wheelbase_px = abs(rw[0] - fw[0])
 
     H = height_px / length_px
@@ -428,6 +493,7 @@ def estimate_from_landmarks(points: Dict[str, Tuple[float, float]],
         "Cd_range": ARCHETYPES[arch]["Cd_range"],
     })
     result = solve(params, n_panels=n_panels)
+    _check_plausible(shape, result["Cd"])
     return CarEstimate(
         params=params, length_m=length, height_m=height, width_m=width,
         frontal_area_m2=A, archetype=arch, Cd=result["Cd"],
@@ -492,7 +558,7 @@ def render_demo_figure(car_key: str = "maruti_swift",
 
     mask, truth = synthesize_side_view(car_key)
     car = truth["car"]
-    est = estimate_car(mask, wheelbase_m=car["wheelbase_m"], n_panels=500)
+    est = estimate_car(mask, wheelbase_m=car["wheelbase_m"])
     sh = est.shape
     _, xn, y_top, y_bot, length_px = _envelopes(clean_mask(
         _orient_nose_left(clean_mask(mask))))

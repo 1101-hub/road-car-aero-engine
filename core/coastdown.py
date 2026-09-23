@@ -24,28 +24,57 @@ no belief required. This is not a hack: it is SAE J2263, and road-load
 coefficients determined exactly this way are what feed the official WLTP
 procedure this project integrates over.
 
-The killer use: run a coastdown BEFORE and AFTER fitting a modification
-(wheel covers are the easy first test — ~Rs 2,000 and ten minutes to fit).
-The difference in measured CdA is the modification's real effect on your car,
-and it either confirms this tool's prediction or corrects it. Either outcome
-is worth more than any simulation in this repository.
+The killer use: run a coastdown BEFORE and AFTER fitting a modification. The
+difference in measured CdA is the modification's real effect on your car, and
+it either confirms this tool's prediction or corrects it.
+
+Know the resolution before you start (Monte Carlo on this fitter; smallest
+change detected at 2 sigma with 80% probability, 8 run-pairs each side):
+    1 Hz phone GPS, calm day          ~11% of CdA
+    10 Hz GPS logger, calm day         ~4% of CdA
+    any logger, 0.5-1 m/s gusts       12-24% of CdA
+Wheel covers alone (~3%) sit BELOW that floor: a before/after test of them
+will not resolve anything. Test the covers + underbody panel set (~10%) with a
+10 Hz logger on a still morning instead.
 
 Protocol: see docs/COASTDOWN.md. Short version — flat straight road, no wind,
 no traffic, warm tyres, coast from ~90 km/h to ~20 km/h in neutral, log speed
-at 1 Hz (a GPS logger app or an OBD-II dongle), repeat in BOTH directions and
-average (this cancels road slope and any steady wind).
+(10 Hz if you can), repeat in BOTH directions and average (this cancels road
+slope and any steady wind), and note the air temperature (--temp).
 
 Input format: CSV with two columns, time_s, speed. Speed may be km/h or m/s —
-autodetected from magnitude. Header row optional.
+read from the header ("speed_kmh" / "speed_ms"), else guessed from magnitude.
 """
 
 import os
 import numpy as np
 from dataclasses import dataclass, field
 from typing import List, Optional
+from scipy.stats import t as student_t
 
 RHO_AIR = 1.225      # kg/m^3
 GRAVITY = 9.81       # m/s^2
+
+SMOOTH_HALF_WINDOW_S = 4.0
+"""Half-width, in SECONDS, of the moving least-squares window used to take
+dv/dt from GPS speed. It used to be 4 SAMPLES: right at 1 Hz, but at 10 Hz - what
+many phone GPS apps log - the window shrank to +/-0.4 s, the derivative noise
+exploded, and the fitted CdA came out biased +14%. Held in seconds, 10 Hz data
+is unbiased and five times less scattered than 1 Hz."""
+
+
+def air_density(temp_c: float = 15.0, altitude_m: float = 0.0,
+                pressure_hpa: Optional[float] = None) -> float:
+    """
+    Dry-air density from temperature and either station pressure or altitude
+    (ISA barometric formula). CdA = 2*F2/rho, so rho enters every result
+    directly: on a 35 C day at 300 m, rho is ~1.11 against the textbook 1.225,
+    and assuming 1.225 reads CdA ~9% low.
+    """
+    if pressure_hpa is None:
+        pressure_hpa = 1013.25 * (1.0 - 2.25577e-5 * altitude_m) ** 5.25588
+    return pressure_hpa * 100.0 / (287.05 * (temp_c + 273.15))
+
 
 ROTATING_MASS_FACTOR = 1.04
 """Effective-mass factor: wheels, brake discs and driveline store rotational
@@ -59,21 +88,49 @@ every fitted force by the same factor."""
 # LOADING AND FITTING
 # ════════════════════════════════════════════════════════════════
 
-def load_run(path: str) -> tuple:
-    """Load one coastdown CSV -> (t_s, v_ms). Autodetects km/h vs m/s."""
-    raw = np.genfromtxt(path, delimiter=",")
+def load_run(path: str, units: str = "auto") -> tuple:
+    """
+    Load one coastdown CSV -> (t_s, v_ms).
+
+    units: "kmh", "ms", or "auto". Auto reads the header first ("km/h", "kmh",
+    "kph" or "m/s", "ms") and only then falls back to magnitude - a peak above
+    45 is km/h - which misreads a slow coast (peak under 45 km/h) as m/s, so
+    name the column or pass units for anything but a highway-speed coast.
+
+    Real GPS logs are messy: rows with a missing speed (dropouts) are dropped,
+    and duplicate timestamps are collapsed to the first. Commas or semicolons.
+    """
+    with open(path, encoding="utf-8", errors="replace") as f:
+        first = f.readline()
+    delim = ";" if first.count(";") > first.count(",") else ","
+    raw = np.genfromtxt(path, delimiter=delim)
     if raw.ndim != 2 or raw.shape[1] < 2:
         raise ValueError(f"{path}: expected two columns time_s,speed")
-    if np.isnan(raw[0]).any():          # header row
+    header = ""
+    if np.isnan(raw[0]).all():          # header row
+        header = first.lower()
         raw = raw[1:]
+    raw = raw[~np.isnan(raw[:, :2]).any(axis=1)]
     t, v = raw[:, 0].astype(float), raw[:, 1].astype(float)
+    order = np.argsort(t, kind="stable")
+    t, v = t[order], v[order]
+    keep = np.concatenate([[True], np.diff(t) > 0])
+    t, v = t[keep], v[keep]
 
-    # A car coasting from highway speed peaks near 90-110. In m/s that would be
-    # a 350 km/h car; in km/h it is a normal one.
-    if np.nanmax(v) > 45.0:
+    if units == "auto":
+        if any(u in header for u in ("km/h", "kmh", "kph")):
+            units = "kmh"
+        elif any(u in header for u in ("m/s", "_ms", " ms", "mps")):
+            units = "ms"
+        else:
+            # A car coasting from highway speed peaks near 90-110. In m/s that
+            # would be a 350 km/h car; in km/h it is a normal one.
+            units = "kmh" if np.nanmax(v) > 45.0 else "ms"
+    if units == "kmh":
         v = v / 3.6
-    order = np.argsort(t)
-    return t[order], v[order]
+    elif units != "ms":
+        raise ValueError(f"units must be 'kmh', 'ms' or 'auto', not {units!r}")
+    return t, v
 
 
 @dataclass
@@ -87,6 +144,7 @@ class CoastdownFit:
     F2_Ns2_per_m2: float          # quadratic term = 0.5*rho*CdA
     mass_kg: float
     n_points: int
+    rho_kg_m3: float
     v_range_kmh: tuple
     per_run_CdA: List[float] = field(default_factory=list)
 
@@ -95,15 +153,19 @@ class CoastdownFit:
         return self.CdA_m2 / frontal_area_m2
 
 
-def _smooth_derivative(t: np.ndarray, v: np.ndarray, half_window: int = 4):
+def _smooth_derivative(t: np.ndarray, v: np.ndarray,
+                       half_window_s: float = SMOOTH_HALF_WINDOW_S):
     """
     dv/dt from noisy GPS speed, by local straight-line fits.
 
     Differentiating raw 1 Hz GPS speed (noise ~0.1-0.3 km/h) point-to-point
     amplifies the noise catastrophically. A short moving least-squares slope is
-    the standard cure; the window is +/-4 s, short against the ~60 s of a run.
+    the standard cure; the window is +/-4 s whatever the logging rate, short
+    against the ~60 s of a run.
     """
     n = len(t)
+    dt = float(np.median(np.diff(t))) if n > 1 else 1.0
+    half_window = max(1, int(round(half_window_s / max(dt, 1e-6))))
     a = np.full(n, np.nan)
     vm = np.full(n, np.nan)
     for i in range(n):
@@ -120,7 +182,8 @@ def _smooth_derivative(t: np.ndarray, v: np.ndarray, half_window: int = 4):
 
 
 def fit_coastdown(runs: List[tuple], mass_kg: float,
-                  v_min_kmh: float = 15.0, v_max_kmh: float = 120.0) -> CoastdownFit:
+                  v_min_kmh: float = 15.0, v_max_kmh: float = 120.0,
+                  rho: float = RHO_AIR) -> CoastdownFit:
     """
     Fit F = F0 + F1*v + F2*v^2 to one or more coastdown runs and extract CdA.
 
@@ -128,6 +191,8 @@ def fit_coastdown(runs: List[tuple], mass_kg: float,
         runs     : list of (t_s, v_ms) tuples — ideally an even number, run in
                    alternating directions so slope and steady wind cancel
         mass_kg  : vehicle kerb weight + driver + fuel (weigh or estimate)
+        rho      : air density on the day, kg/m^3 - use air_density(temp_c,
+                   altitude_m). The default 1.225 is 15 C at sea level.
 
     EACH RUN IS FITTED SEPARATELY and the per-run CdA values are averaged.
     This is not a style choice. A road slope adds a constant force, which
@@ -163,24 +228,34 @@ def fit_coastdown(runs: List[tuple], mass_kg: float,
     weights = np.array(per_n, float)
     F0, F1, F2 = (coefs * weights[:, None]).sum(axis=0) / weights.sum()
 
-    per_run_cda = list(2.0 * coefs[:, 2] / RHO_AIR)
+    per_run_cda = list(2.0 * coefs[:, 2] / rho)
 
-    # Uncertainty: the spread ACROSS runs (captures wind, slope and traffic
-    # differences the per-run regression cannot see) when there are several
-    # runs, never reported below the mean per-run regression sigma.
-    sigma_reg = 2.0 * float(np.mean(per_sigma)) / RHO_AIR
+    # Uncertainty of the WEIGHTED MEAN of the runs. Two estimates, and the
+    # larger is reported: the regression sigma propagated through the weighted
+    # mean (sees GPS noise), and the spread ACROSS runs (also sees gusts, slope
+    # and traffic, which the per-run regression cannot). The floor used to be
+    # the mean per-run sigma, which never shrinks as runs are added - so no
+    # number of runs could ever resolve a wheel-cover-sized change.
+    w = weights / weights.sum()
+    sigma_reg = 2.0 * float(np.sqrt(np.sum((w * np.array(per_sigma)) ** 2))) / rho
     if len(per_run_cda) >= 2:
-        sigma_spread = float(np.std(per_run_cda, ddof=1) / np.sqrt(len(per_run_cda)))
+        cda = np.array(per_run_cda)
+        sigma_spread = float(np.sqrt(np.sum(w ** 2 * (cda - np.dot(w, cda)) ** 2)
+                                     * len(w) / (len(w) - 1)))
+        # A spread estimated from 2-4 runs is itself very uncertain; widen it by
+        # the Student-t factor so the band still covers ~68% (1.84x at 2 runs,
+        # 1.2x at 4, ~1.0x from 16). Without it, one run-pair covered ~55%.
+        sigma_spread *= float(student_t.ppf(0.8413, len(w) - 1))
         cda_unc = max(sigma_spread, sigma_reg)
     else:
         cda_unc = sigma_reg
 
     return CoastdownFit(
-        CdA_m2=2.0 * F2 / RHO_AIR,
+        CdA_m2=2.0 * F2 / rho,
         CdA_unc_m2=cda_unc,
         Crr=F0 / (mass_kg * GRAVITY),
         F0_N=float(F0), F1_Ns_per_m=float(F1), F2_Ns2_per_m2=float(F2),
-        mass_kg=mass_kg, n_points=int(weights.sum()),
+        mass_kg=mass_kg, n_points=int(weights.sum()), rho_kg_m3=rho,
         v_range_kmh=(v_lo, v_hi),
         per_run_CdA=per_run_cda,
     )
@@ -206,7 +281,8 @@ def _regress(v, a, m_eff, want_cov: bool = False):
 def synthesize_run(CdA_m2: float = 0.70, Crr: float = 0.012,
                    mass_kg: float = 1000.0, v0_kmh: float = 95.0,
                    noise_kmh: float = 0.25, slope_pct: float = 0.0,
-                   seed: int = 0) -> tuple:
+                   seed: int = 0, hz: float = 1.0,
+                   rho: float = RHO_AIR) -> tuple:
     """
     Simulate a coastdown with KNOWN CdA and GPS-like noise. Used by the test
     suite to prove the fitter recovers the truth it was given — the same
@@ -214,7 +290,7 @@ def synthesize_run(CdA_m2: float = 0.70, Crr: float = 0.012,
     """
     rng = np.random.default_rng(seed)
     m_eff = mass_kg * ROTATING_MASS_FACTOR
-    F2 = 0.5 * RHO_AIR * CdA_m2
+    F2 = 0.5 * rho * CdA_m2
     F0 = Crr * mass_kg * GRAVITY + mass_kg * GRAVITY * slope_pct / 100.0
     F1 = 0.9                                     # small driveline term
 
@@ -229,9 +305,9 @@ def synthesize_run(CdA_m2: float = 0.70, Crr: float = 0.012,
         ts.append(t)
         vs.append(v)
 
-    # sample at 1 Hz like a phone GPS, with noise
+    # sample like a GPS logger (1 Hz phone, 10 Hz dedicated), with noise
     t_arr, v_arr = np.array(ts), np.array(vs)
-    t1 = np.arange(0.0, t_arr[-1], 1.0)
+    t1 = np.arange(0.0, t_arr[-1], 1.0 / hz)
     v1 = np.interp(t1, t_arr, v_arr)
     v1 = v1 + rng.normal(0.0, noise_kmh / 3.6, size=len(v1))
     return t1, np.maximum(v1, 0.0)
@@ -260,6 +336,9 @@ def print_report(fit: CoastdownFit, frontal_area_m2: Optional[float] = None,
           f"(x{ROTATING_MASS_FACTOR} rotating-inertia factor)")
     print(f"  F0 (rolling)     : {fit.F0_N:.1f} N   ->  Crr = {fit.Crr:.4f}")
     print(f"  F2 (aero)        : {fit.F2_Ns2_per_m2:.4f} N/(m/s)^2")
+    print(f"  Air density      : {fit.rho_kg_m3:.3f} kg/m^3"
+          + ("  (default: 15 C, sea level — pass --temp)"
+             if abs(fit.rho_kg_m3 - RHO_AIR) < 1e-9 else ""))
     print(f"  MEASURED CdA     : {fit.CdA_m2:.3f} ± {fit.CdA_unc_m2:.3f} m^2")
     if fit.per_run_CdA:
         runs = ", ".join(f"{c:.3f}" for c in fit.per_run_CdA)
@@ -291,9 +370,17 @@ if __name__ == "__main__":
                     help="vehicle mass incl. driver, kg")
     ap.add_argument("--area", type=float, default=None,
                     help="frontal area m^2, to split CdA into Cd")
+    ap.add_argument("--temp", type=float, default=None,
+                    help="air temperature on the day, deg C (sets air density)")
+    ap.add_argument("--altitude", type=float, default=0.0,
+                    help="road altitude above sea level, m (sets air density)")
+    ap.add_argument("--units", choices=["auto", "kmh", "ms"], default="auto",
+                    help="speed column units (default: read header, else guess)")
     ap.add_argument("--demo", action="store_true",
                     help="synthesize a Swift-like run and analyse it")
     args = ap.parse_args()
+    rho = (air_density(args.temp, args.altitude) if args.temp is not None
+           else RHO_AIR)
 
     if args.demo or not args.csv:
         print("  [demo] synthesizing two opposite-direction runs for a "
@@ -303,7 +390,7 @@ if __name__ == "__main__":
                 synthesize_run(CdA_m2=0.702, mass_kg=args.mass,
                                slope_pct=-0.3, seed=2)]
     else:
-        runs = [load_run(p) for p in args.csv]
+        runs = [load_run(p, units=args.units) for p in args.csv]
 
-    fit = fit_coastdown(runs, mass_kg=args.mass)
+    fit = fit_coastdown(runs, mass_kg=args.mass, rho=rho)
     print_report(fit, frontal_area_m2=args.area)

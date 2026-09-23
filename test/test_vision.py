@@ -35,7 +35,7 @@ def test_recovers_cd_from_rendered_silhouette(key):
     than the drag model already carries against published figures.
     """
     mask, truth = synthesize_side_view(key)
-    est = estimate_car(mask, wheelbase_m=truth["car"]["wheelbase_m"], n_panels=500)
+    est = estimate_car(mask, wheelbase_m=truth["car"]["wheelbase_m"])
     cd_true = solve_car(key)["Cd"]
     err = abs(est.Cd - cd_true) / cd_true
     assert err < 0.10, f"{key}: recovered Cd {est.Cd:.3f} vs {cd_true:.3f} ({err*100:.1f}%)"
@@ -181,3 +181,59 @@ def test_recovered_car_is_physically_plausible(key):
     est = estimate_car(mask, wheelbase_m=truth["car"]["wheelbase_m"])
     assert 0.22 < est.Cd < 0.48
     assert est.Cd_uncertainty > 0
+
+
+# ════════════════════════════════════════════════════════════════
+# A PHONE IS NEVER HELD PERFECTLY LEVEL
+# ════════════════════════════════════════════════════════════════
+
+@pytest.mark.parametrize("roll_deg", [-5.0, -2.0, 2.0, 5.0])
+def test_mask_path_survives_camera_roll(roll_deg):
+    """Before the road was levelled, 2 degrees of roll misread the body type on
+    4 of 10 cars and 5 degrees put the recovered Cd off by a third."""
+    from scipy import ndimage
+    for key in ("maruti_swift", "honda_city", "tata_nexon"):
+        mask, truth = synthesize_side_view(key)
+        tilted = ndimage.rotate(mask.astype(float), roll_deg, order=0, reshape=True) > 0.5
+        est = estimate_car(tilted, wheelbase_m=truth["car"]["wheelbase_m"])
+        cd_true = solve_car(key)["Cd"]
+        assert est.archetype == truth["car"]["archetype"], f"{key} at {roll_deg} deg"
+        assert abs(est.Cd - cd_true) / cd_true < 0.10, f"{key} at {roll_deg} deg"
+
+
+@pytest.mark.parametrize("roll_deg", [-5.0, 5.0])
+def test_landmark_path_survives_camera_roll(roll_deg):
+    """The two tyre-contact taps define the road; everything is levelled to it."""
+    for key in ("maruti_swift", "honda_city", "tata_nexon"):
+        lm = _true_landmarks(key)
+        cx, cy = lm["front_wheel"]
+        t = np.radians(roll_deg)
+        rolled = {n: (cx + (x - cx) * np.cos(t) - (y - cy) * np.sin(t),
+                      cy + (x - cx) * np.sin(t) + (y - cy) * np.cos(t))
+                  for n, (x, y) in lm.items()}
+        car = INDIAN_CARS[key]
+        a = estimate_from_landmarks(lm, wheelbase_m=car["wheelbase_m"])
+        b = estimate_from_landmarks(rolled, wheelbase_m=car["wheelbase_m"])
+        assert b.archetype == a.archetype
+        assert abs(b.Cd - a.Cd) / a.Cd < 0.01
+        assert abs(b.frontal_area_m2 - a.frontal_area_m2) / a.frontal_area_m2 < 0.01
+
+
+def test_shadow_fused_mask_is_not_reported_as_confident():
+    """A ground shadow fused under the car hides the wheels and the floor. The
+    extractor cannot recover from that (segmentation is out of scope) — but it
+    must SAY so: it used to return Cd 0.047 for a Dzire flagged confident."""
+    for key in ("maruti_dzire", "maruti_swift"):
+        mask, truth = synthesize_side_view(key)
+        rows = np.where(mask.any(axis=1))[0]
+        cols = np.where(mask.any(axis=0))[0]
+        m = mask.copy()
+        m[rows.max() - 6:rows.max() + 1, cols.min() - 40:cols.max() + 40] = True
+        est = estimate_car(m, wheelbase_m=truth["car"]["wheelbase_m"])
+        assert not est.shape.confident, f"{key}: shadowed mask reported as confident"
+
+
+@pytest.mark.parametrize("key", ALL)
+def test_clean_silhouette_is_confident(key):
+    mask, truth = synthesize_side_view(key)
+    assert estimate_car(mask, wheelbase_m=truth["car"]["wheelbase_m"]).shape.confident

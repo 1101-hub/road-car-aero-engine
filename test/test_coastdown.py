@@ -117,3 +117,68 @@ def test_mass_scales_forces_linearly():
     f1 = fit_coastdown(runs, mass_kg=MASS)
     f2 = fit_coastdown(runs, mass_kg=MASS * 1.05)
     assert f2.CdA_m2 / f1.CdA_m2 == pytest.approx(1.05, rel=1e-6)
+
+# ════════════════════════════════════════════════════════════════
+# REAL LOGGERS, REAL DAYS, REAL FILES
+# ════════════════════════════════════════════════════════════════
+
+def test_ten_hz_log_is_unbiased():
+    """The derivative window used to be 4 SAMPLES; at 10 Hz that is +/-0.4 s
+    and CdA came out +14% biased. It is now 4 seconds at any logging rate."""
+    from core.coastdown import air_density  # noqa: F401  (import check)
+    ests = [fit_coastdown([synthesize_run(CdA_m2=TRUE_CDA, mass_kg=MASS, hz=10.0,
+                                          seed=s),
+                           synthesize_run(CdA_m2=TRUE_CDA, mass_kg=MASS, hz=10.0,
+                                          seed=s + 100)], mass_kg=MASS).CdA_m2
+            for s in range(12)]
+    assert np.mean(ests) == pytest.approx(TRUE_CDA, rel=0.03)
+
+
+def test_air_density_is_an_input_not_a_constant():
+    """CdA = 2 F2 / rho. On a 35 C day at 300 m rho ~1.11; assuming the
+    textbook 1.225 read CdA ~9% low."""
+    from core.coastdown import air_density
+    rho = air_density(35.0, 300.0)
+    assert 1.09 < rho < 1.12
+    assert air_density(15.0, 0.0) == pytest.approx(1.225, abs=0.002)
+    runs = [synthesize_run(CdA_m2=TRUE_CDA, mass_kg=MASS, rho=rho, seed=s)
+            for s in (1, 2)]
+    right = fit_coastdown(runs, mass_kg=MASS, rho=rho).CdA_m2
+    wrong = fit_coastdown(runs, mass_kg=MASS).CdA_m2
+    assert right == pytest.approx(TRUE_CDA, rel=0.08)
+    assert wrong / right == pytest.approx(rho / RHO_AIR, rel=1e-9)
+
+
+def test_more_runs_shrink_the_error_bar():
+    """The floor used to be the MEAN per-run sigma, which never shrinks, so no
+    number of runs could resolve a small modification."""
+    runs = [synthesize_run(CdA_m2=TRUE_CDA, mass_kg=MASS, slope_pct=sl, seed=s)
+            for s in range(16) for sl in (0.3, -0.3)][:32]
+    u2 = fit_coastdown(runs[:2], mass_kg=MASS).CdA_unc_m2
+    u32 = fit_coastdown(runs, mass_kg=MASS).CdA_unc_m2
+    assert u32 < 0.5 * u2
+
+
+def test_messy_gps_file_loads(tmp_path):
+    """Dropouts (blank speed), a duplicated timestamp and a named km/h column
+    must not break the loader."""
+    t, v = synthesize_run(CdA_m2=TRUE_CDA, mass_kg=MASS, seed=4)
+    lines = [f"{a:.1f},{b * 3.6:.2f}" for a, b in zip(t, v)]
+    lines[10] = f"{t[10]:.1f},"                 # GPS dropout
+    lines.insert(20, lines[20])                 # duplicated fix
+    path = tmp_path / "messy.csv"
+    path.write_text("time_s,speed_kmh\n" + "\n".join(lines))
+    tt, vv = load_run(str(path))
+    assert np.all(np.diff(tt) > 0) and np.isfinite(vv).all()
+    assert fit_coastdown([(tt, vv)], mass_kg=MASS).CdA_m2 == pytest.approx(TRUE_CDA, rel=0.15)
+
+
+def test_slow_coast_units_from_header(tmp_path):
+    """A coast that peaks under 45 km/h used to be read as m/s by the
+    magnitude guess; a named column now decides."""
+    t = np.arange(0.0, 30.0)
+    v = np.linspace(40.0, 20.0, len(t))       # km/h
+    path = tmp_path / "slow.csv"
+    path.write_text("time_s,speed_kmh\n" + "\n".join(f"{a},{b}" for a, b in zip(t, v)))
+    _, vv = load_run(str(path))
+    assert vv.max() == pytest.approx(40.0 / 3.6)

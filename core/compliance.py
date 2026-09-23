@@ -94,9 +94,9 @@ MOD_LEGALITY = {
     "wheel_covers": (
         Legality.OK,
         "A wheel cover sits within the existing wheel and changes no dimension "
-        "recorded at registration. This is the only modification here with no "
-        "obvious statutory obstacle — which is a large part of why it is the "
-        "recommended starting point."),
+        "recorded at registration. With the concealed underbody panel, it is one "
+        "of only two modifications here with no obvious statutory obstacle — "
+        "which is a large part of why it is the recommended starting point."),
 
     # Under the car, adds no external dimension.
     "underbody_panel": (

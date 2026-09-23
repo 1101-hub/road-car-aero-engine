@@ -136,9 +136,22 @@ DIFFUSER_ETA_PANEL_BONUS = 0.06
 which delays separation on the ramp and raises recovery."""
 
 SPOILER_TURNING_GAIN = 1.8
-"""Rise in Cpb per unit of (effective spoiler height / base height). The spoiler
-fixes the separation line and turns the shear layer inward, narrowing the wake.
-Hucho Fig 5.45."""
+"""Initial rise in Cpb per unit of (effective spoiler height / base height). The
+spoiler fixes the separation line and turns the shear layer inward, narrowing
+the wake. Hucho Fig 5.45."""
+
+SPOILER_MAX_CPB_RISE = 0.12
+"""The most a lip spoiler can raise the base pressure, however big it is. The
+wake can only be narrowed so far by turning one shear layer.
+
+Without this ceiling the benefit was linear in spoiler height, and it scaled
+exactly like the spoiler's own drag — the base height cancelled out of the
+algebra — so the net was positive for every car at every size: a 2 m spoiler
+removed 0.13 Cd. With it, the gain saturates, an optimum exists (3-7 cm of
+effective height across the database) and an oversized spoiler is a net loss
+past ~7-16 cm. The value is a MODELLING ASSUMPTION, not a measurement: it sets
+the best achievable net gain at 0.003 (clean sedan) to 0.007 Cd (bluff SUV),
+which is why the spoiler keeps its LOW confidence tag."""
 
 SPOILER_PROFILE_CD = 0.35
 """Drag coefficient of the spoiler's own projected frontal area. It is not a
@@ -187,6 +200,9 @@ class ModSet:
     Cd_final: float
     interaction_note: str
     budget_final: dict = field(default_factory=dict)
+    # Set when the result breaks a hard physical sanity bound (see
+    # CD_PRODUCTION_RECORD). The optimiser refuses to recommend such a set.
+    implausible: Optional[str] = None
 
 
 def _infeasible(name, params, reason, Cd0) -> ModResult:
@@ -425,15 +441,14 @@ def mod_rear_diffuser(b: dict, angle_deg: float = 5.0,
     base_height_m = m["base_height"] * p["length_m"]
     f_base = float(np.clip(h_exit / base_height_m, 0.0, 1.0))
 
-    delta_Cpb = Cp_rec * f_base * _suction_remaining(b)
+    # A diffuser cannot push the wake above ambient; convert only the rise
+    # actually applied.
+    Cpb_new = min(b["Cpb"] + Cp_rec * f_base * _suction_remaining(b), -0.02)
+    delta_Cpb = Cpb_new - b["Cpb"]
 
     # 4. Convert to drag
     sens = _base_sensitivity(b)
-    delta = delta_Cpb * sens
-
-    # A diffuser cannot push the wake above ambient.
-    Cpb_new = min(b["Cpb"] + delta_Cpb, -0.02)
-    delta = min(delta, b["Cd_pressure"])
+    delta = min(delta_Cpb * sens, b["Cd_pressure"])
 
     b["Cpb"] = Cpb_new
     b["Cd_pressure"] -= delta
@@ -500,9 +515,14 @@ def mod_rear_spoiler(b: dict, chord_m: float = 0.20, angle_deg: float = 7.0,
     base_height_m = m["base_height"] * p["length_m"]
     h_eff = chord_m * np.sin(np.radians(angle_deg))     # flow-turning height
 
-    # Benefit: base pressure rises with turning height relative to base height
-    delta_Cpb = (SPOILER_TURNING_GAIN * (h_eff / base_height_m) * span_fraction
-                 * _suction_remaining(b))
+    # Benefit: base pressure rises with turning height relative to base height,
+    # with slope SPOILER_TURNING_GAIN at first, saturating at
+    # SPOILER_MAX_CPB_RISE — a bluff base (tall) gains more from a given lip.
+    x = h_eff / base_height_m
+    rise = SPOILER_MAX_CPB_RISE * (1.0 - np.exp(-SPOILER_TURNING_GAIN * x
+                                                 / SPOILER_MAX_CPB_RISE))
+    Cpb_new = min(b["Cpb"] + rise * span_fraction * _suction_remaining(b), -0.02)
+    delta_Cpb = Cpb_new - b["Cpb"]                      # the rise actually applied
     sens = _base_sensitivity(b)
     gain = delta_Cpb * sens
 
@@ -512,7 +532,6 @@ def mod_rear_spoiler(b: dict, chord_m: float = 0.20, angle_deg: float = 7.0,
 
     delta = gain - cost
 
-    Cpb_new = min(b["Cpb"] + delta_Cpb, -0.02)
     b["Cpb"] = Cpb_new
     # Net effect lands on the pressure budget; a negative delta raises it.
     b["Cd_pressure"] = max(b["Cd_pressure"] - delta, 0.0)
@@ -707,6 +726,17 @@ def apply_mod_set(baseline: dict, mod_list: list) -> ModSet:
     floor panel raise the DIFFUSER'S EFFICIENCY, and that improved efficiency
     then flows through the diffuser's own Bernoulli calculation.
     """
+    # Each modification may appear once: fitting wheel covers "twice" used to
+    # remove 17% of the wheel drag twice. Non-finite settings used to flow
+    # straight through as NaN drag.
+    names = [_MOD_NAME.get(fn.__name__, fn.__name__) for fn, _ in mod_list]
+    if len(set(names)) != len(names):
+        raise ValueError(f"duplicate modification in set: {names}")
+    for fn, kwargs in mod_list:
+        for k, v in (kwargs or {}).items():
+            if isinstance(v, (int, float)) and not np.isfinite(v):
+                raise ValueError(f"{fn.__name__}: {k}={v} is not a finite number")
+
     b = make_budget(baseline)
     Cd_start = budget_Cd(b)
 
@@ -738,6 +768,14 @@ def apply_mod_set(baseline: dict, mod_list: list) -> ModSet:
             "Panel and skirts both draw on underbody drag, so their gains do "
             "not add: whichever is fitted second finds less left to take.")
 
+    # The sanity floor, enforced at runtime rather than only in the test suite:
+    # a custom car or a photo-read car is exactly the case the tests never see.
+    implausible = None
+    if Cd_final < CD_PRODUCTION_RECORD:
+        implausible = (f"Cd {Cd_final:.3f} would beat the most aerodynamic "
+                       f"production car ever built ({CD_PRODUCTION_RECORD}) with "
+                       f"bolt-on parts; the model is outside its valid range")
+
     return ModSet(
         modifications=results,
         delta_Cd_total=total,
@@ -746,6 +784,7 @@ def apply_mod_set(baseline: dict, mod_list: list) -> ModSet:
                           else "No significant interaction between these modifications."),
         budget_final={k: v for k, v in b.items()
                       if k.startswith("Cd_") or k == "Cpb"},
+        implausible=implausible,
     )
 
 

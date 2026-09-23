@@ -275,3 +275,72 @@ def test_steeper_diffuser_recovers_more_up_to_the_stall():
         r = mod_rear_diffuser(make_budget(base), angle_deg=ang, length_norm=0.12)
         assert r.feasible and r.delta_Cd >= prev
         prev = r.delta_Cd
+
+
+# ════════════════════════════════════════════════════════════════
+# THE SPOILER CAN LOSE — AND SIZE HAS AN OPTIMUM
+# ════════════════════════════════════════════════════════════════
+
+def _spoiler(key, chord, angle=10.0):
+    return mod_rear_spoiler(make_budget(solve_car(key)), chord_m=chord,
+                            angle_deg=angle).delta_Cd
+
+
+@pytest.mark.parametrize("key", ["maruti_swift", "honda_city", "tata_nexon"])
+def test_spoiler_has_an_optimum_and_an_oversized_one_adds_drag(key):
+    """
+    The benefit used to be linear in spoiler height with the same scaling as
+    the spoiler's own drag (the base height cancelled out), so every spoiler on
+    every car was a net gain and a 2 m spoiler removed 0.13 Cd. The wake-pressure
+    gain now saturates: a modest lip helps, a barn door hurts.
+    """
+    chords = np.linspace(0.02, 1.2, 60)
+    nets = np.array([_spoiler(key, c) for c in chords])
+    best = int(np.argmax(nets))
+    assert nets[best] > 0, f"{key}: no spoiler size helps"
+    assert 0 < best < len(chords) - 1, f"{key}: no interior optimum"
+    assert nets[-1] < 0, f"{key}: a 1.2 m spoiler should add drag, got {nets[-1]:+.4f}"
+
+
+def test_bluff_base_gains_more_from_a_spoiler():
+    """Same lip, bluffer base (SUV tailgate vs sedan boot) -> bigger best gain."""
+    chords = np.linspace(0.02, 0.8, 40)
+    best = {k: max(_spoiler(k, c) for c in chords) for k in ("honda_city", "tata_nexon")}
+    assert best["tata_nexon"] > best["honda_city"]
+
+
+# ════════════════════════════════════════════════════════════════
+# RUNTIME GUARDS
+# ════════════════════════════════════════════════════════════════
+
+def test_duplicate_modification_is_rejected():
+    """Wheel covers listed twice used to remove 17% of the wheel drag twice."""
+    with pytest.raises(ValueError):
+        apply_mod_set(solve_car("maruti_swift"),
+                      [(mod_wheel_covers, {}), (mod_wheel_covers, {})])
+
+
+def test_non_finite_setting_is_rejected():
+    with pytest.raises(ValueError):
+        apply_mod_set(solve_car("maruti_swift"),
+                      [(mod_underbody_panel, dict(coverage_fraction=float("nan")))])
+
+
+def test_implausible_result_is_flagged_at_runtime():
+    """A car sleek enough that bolt-ons would push it below the production
+    record must be FLAGGED by apply_mod_set itself — the tests only ever see the
+    ten database cars, but the photo and custom-car paths see anything."""
+    from core.panel_solver import solve, ARCHETYPES
+    from core.modifications import CD_PRODUCTION_RECORD
+    p = dict(ARCHETYPES["sedan"], length_m=3.55, height_m=1.62, width_m=1.70,
+             frontal_area_m2=2.31, rear_window_angle_deg=14.5,
+             trunk_height_norm=0.52, windshield_angle_deg=69.0)
+    base = solve(p)
+    ms = apply_mod_set(base, [
+        (mod_wheel_covers, {}), (mod_underbody_panel, dict(coverage_fraction=1.0)),
+        (mod_side_skirts, {}), (mod_front_splitter, dict(depth_mm=60.0)),
+        (mod_rear_diffuser, dict(angle_deg=7.0, length_norm=0.14)),
+        (mod_rear_spoiler, dict(chord_m=0.25, angle_deg=8.0))])
+    if ms.Cd_final >= CD_PRODUCTION_RECORD:
+        pytest.skip(f"this geometry no longer reaches the floor (Cd {ms.Cd_final:.3f})")
+    assert ms.implausible, "a sub-0.20 result was not flagged"

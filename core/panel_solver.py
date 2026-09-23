@@ -43,9 +43,14 @@ cannot remove more drag than the wheels produce.
 
 Calibration
 -----------
-Three constants are calibrated against published Cd (see CALIBRATION below).
-They are the only fitted numbers in the model and each has a physical meaning.
-Everything else is a measured dimension or a textbook constant.
+Five numbers are fitted against published Cd (see CALIBRATION below): K_3D,
+the three base-pressure coefficients CPB_C0..C2, and K_ROUGH. Each has a
+physical meaning and a bounded range. Against six cars with a published
+(non-estimated) Cd that is little data, and it shows: two of the five are
+nearly unidentifiable (Jacobian condition number ~450), and the leave-one-out
+error (~11-13%) is no better than predicting the mean Cd of the other cars.
+The model's value is the drag BUDGET it hands to the modification layer, not
+absolute-Cd prediction; do not quote it as a Cd predictor.
 
 References
 ----------
@@ -72,13 +77,23 @@ RHO_AIR = 1.225        # kg/m^3, ICAO standard atmosphere at sea level
 NU_AIR = 1.5e-5        # m^2/s, kinematic viscosity of air at 20 C
 V_REF = 27.8           # m/s, 100 km/h — the reference speed for Cd
 
+N_PANELS = 1500
+"""Default panel count. The attached-flow pressure integral converges like 1/n,
+so the mesh sets a real error: extrapolating Cd = a + b/n, 500 panels (the old
+default) sat ~6% above the converged value, 1500 panels sits ~1.7% above it, at
+0.35 s per solve. Re-fitting K_3D at 1500 panels returned the same RMS-optimal
+value (0.44), so the calibration did not change — but the converged mesh moves
+every Cd, lowering the hatchbacks (closer to published) and the SUVs (further
+below it; see test_suv_underprediction_is_present_and_documented)."""
+
 
 # ════════════════════════════════════════════════════════════════
 # CALIBRATION CONSTANTS
 #
-# These three are FITTED to published Cd across the car database.
-# They are the model's only free parameters. Each is physical, each is
-# bounded by an independent argument, and each is reported honestly.
+# These five (K_3D, CPB_C0, CPB_C1, CPB_C2, K_ROUGH) are FITTED to published
+# Cd across the car database. Each is physical, each is bounded by an
+# independent argument, and each is reported honestly — including that six
+# reference cars cannot pin five constants down (see the module docstring).
 # ════════════════════════════════════════════════════════════════
 
 K_3D = 0.44
@@ -454,11 +469,22 @@ def find_separation(Cp: np.ndarray, pg: dict, meta: dict,
 
     Separation occurs where the canonical pressure rise satisfies
 
-        Cp_bar * sqrt(x * dCp_bar/dx) * (1e-6 * Re_x)^0.1  >=  S
+        Cp_bar * sqrt(x * dCp_bar/dx) * (1e-6 * Re)^(-0.1)  >=  S
 
     with Cp_bar = (Cp - Cp_peak)/(1 - Cp_peak), measured from the suction peak
     where the pressure rise begins. This replaces the previous fixed dCp/ds
     threshold, which was an arbitrary number with no boundary-layer content.
+
+    The Reynolds exponent is NEGATIVE: a thinner, higher-Re turbulent layer
+    resists separation longer. An earlier version had +0.1, which made higher
+    speed separate the flow EARLIER. Only the sedans' separation is decided by
+    this criterion (their backlight rakes at 30 deg); on every hatchback and SUV
+    it never fires and separation is the forced one at X_TAIL.
+
+    Two simplifications, stated rather than hidden: x is measured from the
+    suction peak (Stratford measures it from the boundary layer's effective
+    origin, which would make the criterion trip earlier), and Re is the
+    car-length Reynolds number rather than the local Re_x.
 
     The peak search is restricted to x < 0.85. Beyond that the mesh runs into
     the sharp base corner, whose potential-flow velocity singularity produces a
@@ -509,7 +535,7 @@ def find_separation(Cp: np.ndarray, pg: dict, meta: dict,
 
     with np.errstate(invalid="ignore"):
         crit = (Cp_bar * np.sqrt(np.maximum(x_eff * dCp_bar, 0.0))
-                * (1e-6 * Re_L) ** 0.1)
+                * (1e-6 * Re_L) ** -0.1)
 
     hit = np.where(crit >= STRATFORD_S)[0]
     sep_g = peak_g + int(hit[0]) if len(hit) else forced_g
@@ -526,7 +552,8 @@ def base_pressure(Cp: np.ndarray, pg: dict, meta: dict, sep: int) -> float:
     Wake (base) pressure from the speed of the shear layer that bounds it.
 
         V_sep/V_inf = sqrt(1 - Cp_ref)
-        Cpb         = -( CPB_C0 + CPB_C1 * (V_sep/V_inf - 1) )
+        Cpb         = -( CPB_C0 + CPB_C1 * (V_sep/V_inf - 1)
+                         + CPB_C2 * base_height/H )
 
     Cp_ref is the MEDIAN pressure over CPB_SAMPLE_X — a window on the rear body
     that sits aft of the roof crown but forward of the base corner. See the
@@ -555,7 +582,7 @@ def base_pressure(Cp: np.ndarray, pg: dict, meta: dict, sep: int) -> float:
 # MAIN SOLVER
 # ════════════════════════════════════════════════════════════════
 
-def solve(params: dict, n_panels: int = 500, V_inf: float = V_REF) -> dict:
+def solve(params: dict, n_panels: int = N_PANELS, V_inf: float = V_REF) -> dict:
     """
     Full Layer 1 solution: geometry -> potential flow -> separation -> Cd budget.
 
@@ -642,21 +669,40 @@ def solve(params: dict, n_panels: int = 500, V_inf: float = V_REF) -> dict:
     }
 
 
-def solve_car(car_key: str, n_panels: int = 500, V_inf: float = V_REF) -> dict:
-    """Solve for one car from the database, using its own dimensions."""
-    params, car = get_car_params(car_key)
-    result = solve(params, n_panels=n_panels, V_inf=V_inf)
-    result["car_key"] = car_key
-    result["car_info"] = car
-    result["archetype"] = car["archetype"]
-    return result
+_SOLVE_CAR_CACHE: Dict[tuple, dict] = {}
+
+
+def solve_car(car_key: str, n_panels: int = N_PANELS, V_inf: float = V_REF) -> dict:
+    """
+    Solve for one car from the database, using its own dimensions.
+
+    Cached: the database is static, and the optimiser, the exporters and the
+    test suite ask for the same ten cars hundreds of times. A shallow copy is
+    returned so callers can add keys; treat the arrays inside as read-only. If
+    you change a module constant at runtime (a calibration study), call
+    clear_solve_cache() first.
+    """
+    key = (car_key, n_panels, V_inf)
+    if key not in _SOLVE_CAR_CACHE:
+        params, car = get_car_params(car_key)
+        result = solve(params, n_panels=n_panels, V_inf=V_inf)
+        result["car_key"] = car_key
+        result["car_info"] = car
+        result["archetype"] = car["archetype"]
+        _SOLVE_CAR_CACHE[key] = result
+    return dict(_SOLVE_CAR_CACHE[key])
+
+
+def clear_solve_cache():
+    """Forget cached solve_car() results (after changing a model constant)."""
+    _SOLVE_CAR_CACHE.clear()
 
 
 # ════════════════════════════════════════════════════════════════
 # CORRECTNESS CHECK — d'ALEMBERT'S PARADOX
 # ════════════════════════════════════════════════════════════════
 
-def validate_dalembert(params: dict, n_panels: int = 500) -> dict:
+def validate_dalembert(params: dict, n_panels: int = N_PANELS) -> dict:
     """
     The solver's correctness test, not a diagnostic.
 
@@ -706,11 +752,17 @@ def validate_all(verbose: bool = True) -> dict:
                   f"{r['Cd_reference']:6.3f} {err:+6.1f}%{flag}")
 
     if verbose:
-        errs = [abs(r["Cd"] - r["Cd_reference"]) / r["Cd_reference"] * 100
-                for r in results.values()]
+        # Only cars with a PUBLISHED Cd count toward accuracy; a reference that
+        # is itself an estimate cannot validate anything.
+        measured = [k for k in results
+                    if "estimat" not in INDIAN_CARS[k]["Cd_source"].lower()]
+        errs = [abs(results[k]["Cd"] - results[k]["Cd_reference"])
+                / results[k]["Cd_reference"] * 100 for k in measured]
         print("  " + "-" * 74)
-        print(f"  RMS error {np.sqrt(np.mean(np.square(errs))):.1f}%   "
-              f"max error {max(errs):.1f}%")
+        print(f"  {len(measured)} cars with a published Cd: RMS error "
+              f"{np.sqrt(np.mean(np.square(errs))):.1f}%   max error {max(errs):.1f}%")
+        print(f"  ({len(results) - len(measured)} cars with an estimated reference "
+              f"are shown but excluded)")
         print("=" * 78 + "\n")
     return results
 

@@ -29,7 +29,8 @@ import matplotlib.animation as manimation
 from matplotlib.path import Path as MplPath
 
 from core.geometry import build_profile, panel_geometry
-from core.panel_solver import (get_car_params, solve, INDIAN_CARS, V_REF)
+from core.panel_solver import (get_car_params, solve, INDIAN_CARS, V_REF,
+                               N_PANELS)
 
 
 # ── palette ──────────────────────────────────────────────────────────────────
@@ -47,6 +48,12 @@ SURFACE = "#FFFFFF"
 from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
 CP_CMAP = LinearSegmentedColormap.from_list(
     "cp_div", ["#2F6DB3", "#7FB8E8", "#F4F2EE", "#F0A268", "#D8622B"])
+
+# Particle trails in the GIF: a sequential ramp from the suction side of the
+# same palette (tail faint, head strong). It was referenced but never defined,
+# so `python -m core.flowviz` crashed at the GIF step.
+SPEED_CMAP = LinearSegmentedColormap.from_list(
+    "speed_seq", ["#C9DDF0", "#7FB8E8", "#2F6DB3"])
 
 
 def field_velocity(pg: dict, sigma: np.ndarray, V_inf: float,
@@ -112,7 +119,8 @@ def render_flow(car_key: str = "maruti_swift", n_panels: int = 500,
                 gif_seconds: float = 4.0, verbose: bool = True):
     """Render the annotated flow field (PNG) and particle animation (GIF)."""
     params, car = get_car_params(car_key)
-    result = solve(params, n_panels=n_panels)
+    result = solve(params, n_panels=n_panels)       # drawn: the field is costly
+    numbers = solve(params)                          # quoted: the README's mesh
     coords, meta, pg = result["coords"], result["meta"], result["pg"]
     sigma, sep = result["sigma"], result["sep_idx"]
 
@@ -202,7 +210,13 @@ def render_flow(car_key: str = "maruti_swift", n_panels: int = 500,
                     xy=(0.45, meta["H"] + 0.06), xytext=(0.18, 0.74), **kw)
         ax.plot([x_sep], [y_sep], "o", ms=7, color=ACCENT, mec=SURFACE,
                 mew=1.2, zorder=6)
-        ax.annotate("SEPARATION\nthe flow lets go of the body here\n(Stratford criterion, computed)",
+        # Say which mechanism decided it: on sedans the Stratford boundary-layer
+        # criterion fires on the backlight; on hatchbacks and SUVs it never does,
+        # and separation is forced at the sharp tail edge (X_TAIL).
+        from core.panel_solver import X_TAIL
+        how = ("Stratford criterion, computed" if numbers["sep_x"] < X_TAIL - 0.01
+               else "forced at the sharp tail edge")
+        ax.annotate(f"SEPARATION\nthe flow lets go of the body here\n({how})",
                     xy=(x_sep, y_sep), xytext=(1.28, 0.70),
                     fontsize=9.5, color=ACCENT, zorder=6, bbox=box,
                     arrowprops=dict(arrowstyle="-", color=ACCENT, lw=0.9))
@@ -223,13 +237,13 @@ def render_flow(car_key: str = "maruti_swift", n_panels: int = 500,
 
         ax.set_title(
             f"What the solver sees — {car['display_name']}   "
-            f"(computed flow field, Cd = {result['Cd']:.3f}, "
-            f"Cpb = {result['Cpb']:.2f})",
+            f"(computed flow field, Cd = {numbers['Cd']:.3f}, "
+            f"Cpb = {numbers['Cpb']:.2f})",
             fontsize=12, color=INK, pad=12)
         fig.text(0.02, 0.015,
                  f"Streamlines: this project's own 2D panel solution "
-                 f"({n_panels} source panels). Every drag number in the "
-                 f"README descends from this field.",
+                 f"({n_panels} source panels; Cd from the {N_PANELS}-panel "
+                 f"solve). Every drag number in the README descends from it.",
                  fontsize=8, color=INK_MUTED)
         plt.tight_layout()
         fig.savefig(save_png, dpi=150, bbox_inches="tight",
@@ -358,10 +372,13 @@ def _b64_u8(arr: np.ndarray) -> str:
 
 def export_web(html_path: str = "web/flow_explorer.html",
                n_panels: int = 500, verbose: bool = True) -> dict:
-    # 500 panels = the same resolution the validation table is computed at,
-    # so the Cd on the interactive page equals the Cd in the README. A draft
-    # exported at 400 and the Swift read 0.350 on screen against 0.344 in the
-    # validation table — two "official" numbers for one car is how trust dies.
+    # The NUMBERS on the page (Cd, Cpb, budget) come from a solve at the default
+    # N_PANELS, so they equal the README and the recommender — a draft exported
+    # at a different resolution showed the Swift at 0.350 against 0.344 in the
+    # validation table, and two "official" numbers for one car is how trust
+    # dies. The FIELD is drawn from an n_panels solve, because evaluating it on
+    # the grid costs grid points x panels in memory; the separation point, the
+    # only thing the picture takes from the solution, is the same at both.
     """
     Solve every WEB_CONFIG, precompute its velocity field on the WEB_GRID, and
     splice the data into html_path between the FLOW_DATA markers.
@@ -381,6 +398,7 @@ def export_web(html_path: str = "web/flow_explorer.html",
         params, car = get_car_params(car_key)
         params = dict(params, **overrides)
         result = solve(params, n_panels=n_panels)
+        numbers = solve(params)
         pg, meta, coords = result["pg"], result["meta"], result["coords"]
         sep = result["sep_idx"]
 
@@ -408,15 +426,15 @@ def export_web(html_path: str = "web/flow_explorer.html",
                   round(float(pg["yc"][int(np.argmax(result["Cp"]))]), 4)],
             sep=[round(float(pg["xc"][sep]), 4),
                  round(float(pg["yc"][sep]), 4)],
-            Cd=round(result["Cd"], 4),
-            Cpb=round(result["Cpb"], 3),
-            budget={k.replace("Cd_", ""): round(result[k], 4)
+            Cd=round(numbers["Cd"], 4),
+            Cpb=round(numbers["Cpb"], 3),
+            budget={k.replace("Cd_", ""): round(numbers[k], 4)
                     for k in ("Cd_pressure", "Cd_friction", "Cd_underbody",
                               "Cd_wheels", "Cd_cooling", "Cd_mirrors")},
         ))
         if verbose:
-            print(f"  exported {label:20s} Cd={result['Cd']:.3f} "
-                  f"Cpb={result['Cpb']:+.2f} sep_x={pg['xc'][sep]:.2f}")
+            print(f"  exported {label:20s} Cd={numbers['Cd']:.3f} "
+                  f"Cpb={numbers['Cpb']:+.2f} sep_x={pg['xc'][sep]:.2f}")
 
     blob = json.dumps(payload, separators=(",", ":"))
     with open(html_path, encoding="utf-8") as f:

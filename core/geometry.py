@@ -50,6 +50,55 @@ mesh is refined, because each refinement resolves a sharper and more unphysical
 suction spike on the last panels before the corner. A physical radius converges."""
 
 
+R_NOSE = 0.025
+"""Radius of the nose — where the bumper face turns into the underbody and the
+bonnet — normalised by car length (~95 mm on a 4 m car).
+
+This corner used to be left sharp, and it broke the solver in a way no test at
+the default mesh could see. A sharp convex corner is a velocity singularity in
+potential flow, and its suction spike deepens without limit as the mesh is
+refined: on the Honda City, Cp at the nose went -1.4, -3.7, -8.4, -13.3 at 500,
+1000, 2000, 3000 panels. Once it undercut the genuine roof suction peak (about
+-3.6), the separation search latched onto the NOSE, declared the whole upper
+surface wake, and Cd fell 25-40% (City 0.266 -> 0.202 at 1000 panels; the Swift
+went the same way at 3000). The same physics as R_BASE_CORNER, at the other end
+of the car."""
+
+
+def _point_at_arclen(pts: np.ndarray, d: float) -> np.ndarray:
+    """The point a distance d along a polyline from its first vertex."""
+    s = _arclen(pts)
+    return np.array([np.interp(d, s, pts[:, 0]), np.interp(d, s, pts[:, 1])])
+
+
+def _round_nose(upper: np.ndarray, lower: np.ndarray, r: float,
+                reach: float = 0.03, n: int = 16):
+    """
+    Replace the sharp nose — the seam where the underbody (lower, running
+    tail -> nose) meets the upper surface (running nose -> tail) — with a
+    circular fillet of radius r.
+
+    The arc is split at its midpoint so the loop still starts at the front of
+    the car: the upper run begins with the top half of the arc, the lower run
+    ends with the bottom half. Tangent directions are taken from chords of
+    length `reach` along each surface.
+    """
+    N = upper[0]
+    P2 = _point_at_arclen(upper, reach)
+    P0 = _point_at_arclen(lower[::-1], reach)
+    arc = _fillet(P0, N, P2, r, n=n)          # arc[0] on the underbody side
+    if len(arc) < 3:
+        return upper, lower
+    t_up = np.hypot(*(arc[-1] - N))
+    t_lo = np.hypot(*(arc[0] - N))
+    up_rest = upper[_arclen(upper) > t_up + 1e-9]
+    lo_rev = lower[::-1]
+    lo_rest = lo_rev[_arclen(lo_rev) > t_lo + 1e-9][::-1]
+    mid = len(arc) // 2
+    return (_dedupe(np.vstack([arc[mid:], up_rest])),
+            _dedupe(np.vstack([lo_rest, arc[:mid + 1]])))
+
+
 def _fillet(P0, P1, P2, r: float, n: int = 16) -> np.ndarray:
     """
     Circular arc of radius r tangent to segment P0->P1 and segment P1->P2.
@@ -237,6 +286,9 @@ def build_profile(params: dict, n_panels: int = 500) -> Tuple[np.ndarray, Dict]:
     # polyline where it hands back.
     upper_poly = _trim_after(upper_poly, base_poly[0])
     lower_poly = _trim_before(lower_poly, base_poly[-1])
+
+    # Round the nose, where the underbody meets the bonnet (see R_NOSE).
+    upper_poly, lower_poly = _round_nose(upper_poly, lower_poly, R_NOSE)
 
     # --- Resample each run by arc length ----------------------------------
     n_base = max(10, int(round(n_panels * 0.12)))

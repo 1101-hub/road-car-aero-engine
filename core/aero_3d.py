@@ -664,7 +664,7 @@ def make_sphere(radius: float = 1.0, subdiv: int = 3) -> Mesh:
 
 def make_ahmed_body(slant_deg: float = 25.0, n_len: int = 22,
                     n_wid: int = 10, n_hgt: int = 10,
-                    scale: float = 1.0) -> Mesh:
+                    scale: float = 1.0, plan_rounding: bool = True) -> Mesh:
     """
     The Ahmed reference body (SAE 840300) — the standard automotive bluff-body
     benchmark, parametric in one variable: the rear slant angle.
@@ -681,8 +681,15 @@ def make_ahmed_body(slant_deg: float = 25.0, n_len: int = 22,
     roof above, faceted finely enough (~11 degrees per facet) for the flood
     fill to walk over it.
 
-    (The plan-view nose rounding is omitted: the side panels carry n_x = 0 and
-    contribute nothing to drag either way.)
+    The rounding is applied in PLAN VIEW too: every station through the nose is
+    the body's rectangle inset by the same quarter-circle on all four sides, so
+    the vertical front edges are rounded like the horizontal ones. An earlier
+    version left them sharp, reasoning that the flat sides carry n_x = 0. But
+    the ROUNDED vertical edges do carry n_x < 0, and the leading-edge suction on
+    them is what cancels most of the front face's stagnation drag: without it the
+    forebody alone contributed ~0.10 Cd (Ahmed measured ~0.02) and the square
+    back came out +42% (0.355 vs 0.250). plan_rounding=False rebuilds the old
+    body for comparison.
 
     Its published Cd-vs-slant curve is the standard test of whether a wake model
     is real. See validate_ahmed() — and read the module docstring for what this
@@ -735,7 +742,17 @@ def make_ahmed_body(slant_deg: float = 25.0, n_len: int = 22,
                 if slant_run > 0 else np.array([x_tail]))
     xs = np.unique(np.round(np.concatenate([xs_nose, xs_body, xs_slant]), 9))
 
-    ys = np.linspace(y0, y1, n_wid + 1)
+    def inset(x):
+        """How far the nose rounding pulls each face in at station x."""
+        if x >= r_nose:
+            return 0.0
+        f = (r_nose - x) / r_nose
+        return r_nose - r_nose * np.sqrt(max(1.0 - f * f, 0.0))
+
+    def ys_at(x):
+        d = inset(x) if plan_rounding else 0.0
+        return np.linspace(y0 + d, y1 - d, n_wid + 1)
+
     verts = []
     vid = {}
 
@@ -759,32 +776,38 @@ def make_ahmed_body(slant_deg: float = 25.0, n_len: int = 22,
         xa, xb = xs[i], xs[i + 1]
         za_hi, zb_hi = z_top(xa), z_top(xb)
         za_lo, zb_lo = z_bot(xa), z_bot(xb)
-        for j in range(len(ys) - 1):
-            ya, yb = ys[j], ys[j + 1]
-            quad(V(xa, ya, za_hi), V(xb, ya, zb_hi), V(xb, yb, zb_hi), V(xa, yb, za_hi))
-            quad(V(xa, ya, za_lo), V(xa, yb, za_lo), V(xb, yb, zb_lo), V(xb, ya, zb_lo))
+        ya_, yb_ = ys_at(xa), ys_at(xb)
+        for j in range(n_wid):
+            quad(V(xa, ya_[j], za_hi), V(xb, yb_[j], zb_hi),
+                 V(xb, yb_[j + 1], zb_hi), V(xa, ya_[j + 1], za_hi))
+            quad(V(xa, ya_[j], za_lo), V(xa, ya_[j + 1], za_lo),
+                 V(xb, yb_[j + 1], zb_lo), V(xb, yb_[j], zb_lo))
 
     # sides (y = y0 outward -y ; y = y1 outward +y)
     for i in range(len(xs) - 1):
         xa, xb = xs[i], xs[i + 1]
         zs_a = np.linspace(z_bot(xa), z_top(xa), n_hgt + 1)
         zs_b = np.linspace(z_bot(xb), z_top(xb), n_hgt + 1)
+        la, lb = ys_at(xa)[0], ys_at(xb)[0]          # left wall, pulled in at the nose
+        ra, rb = ys_at(xa)[-1], ys_at(xb)[-1]
         for k in range(n_hgt):
-            quad(V(xa, y0, zs_a[k]), V(xa, y0, zs_a[k + 1]),
-                 V(xb, y0, zs_b[k + 1]), V(xb, y0, zs_b[k]))
-            quad(V(xa, y1, zs_a[k]), V(xb, y1, zs_b[k]),
-                 V(xb, y1, zs_b[k + 1]), V(xa, y1, zs_a[k + 1]))
+            quad(V(xa, la, zs_a[k]), V(xa, la, zs_a[k + 1]),
+                 V(xb, lb, zs_b[k + 1]), V(xb, lb, zs_b[k]))
+            quad(V(xa, ra, zs_a[k]), V(xb, rb, zs_b[k]),
+                 V(xb, rb, zs_b[k + 1]), V(xa, ra, zs_a[k + 1]))
 
     # front face (outward = -x), spans the reduced height between the nose arcs
     zs_f = np.linspace(z_bot(0.0), z_top(0.0), n_hgt + 1)
-    for j in range(len(ys) - 1):
+    ys = ys_at(0.0)
+    for j in range(n_wid):
         for k in range(n_hgt):
             quad(V(0.0, ys[j], zs_f[k]), V(0.0, ys[j + 1], zs_f[k]),
                  V(0.0, ys[j + 1], zs_f[k + 1]), V(0.0, ys[j], zs_f[k + 1]))
 
     # rear face / base (outward = +x)
     zs_r = np.linspace(z0, z_top(x_tail), n_hgt + 1)
-    for j in range(len(ys) - 1):
+    ys = ys_at(x_tail)
+    for j in range(n_wid):
         for k in range(n_hgt):
             quad(V(x_tail, ys[j], zs_r[k]), V(x_tail, ys[j], zs_r[k + 1]),
                  V(x_tail, ys[j + 1], zs_r[k + 1]), V(x_tail, ys[j + 1], zs_r[k]))
@@ -890,14 +913,19 @@ def validate_ahmed(angles=(0.0, 12.5, 25.0, 30.0, 35.0, 40.0),
             note = ""
             if phi in (25.0, 30.0):
                 note = "<- C-pillar vortices; NOT modelled by sources"
+            elif phi == 12.5:
+                note = "<- attached slant: edge suction over-counted"
             print(f"  {phi:>5.1f} {sol.Cd:>8.3f} {pub:>8.3f} {err:>+7.1f}%   {note}")
         print("  " + "-" * 62)
         print("  A source panel method has no circulation and therefore cannot")
         print("  reproduce the 30-degree drag peak, which is created by a pair of")
         print("  counter-rotating streamwise vortices off the slant side edges.")
         print("  Reproducing it needs a shed vortex sheet — the next piece of work.")
-        print("  The square-backed case (0 deg), which is a pure base-drag problem,")
-        print("  is what this solver is currently good for.")
+        print("  At a shallow ATTACHED slant (12.5 deg) the potential-flow suction at")
+        print("  the slant's sharp trailing edge is counted as drag, which a real")
+        print("  flow would lose to a small local separation: over-predicted.")
+        print("  Square back (0 deg) and fully separated slants (35-40 deg) are what")
+        print("  this solver is currently good for (within ~4%).")
         print("=" * 72 + "\n")
 
     return {phi: dict(Cd=s.Cd, Cd_pressure=s.Cd_pressure,

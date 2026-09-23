@@ -234,8 +234,9 @@ def run_grid_search(car_key: str,
         # Apply modifications
         ms = apply_mod_set(baseline, mod_list)
 
-        # Skip if no feasible modifications in set
-        if not any(r.feasible for r in ms.modifications):
+        # Skip if no feasible modifications in set, or if the result breaks the
+        # physical sanity floor — never recommend an impossible car.
+        if not any(r.feasible for r in ms.modifications) or ms.implausible:
             continue
 
         # Only count feasible mods

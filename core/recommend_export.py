@@ -21,7 +21,7 @@ from core.panel_solver import solve_car, get_car_params, INDIAN_CARS
 from core.optimizer import (run_grid_search, pareto_filter, assign_tiers,
                             pick_representatives)
 from core.wltp import (compute_savings, compute_fuel_consumption,
-                       PETROL_PRICE_INR, ANNUAL_KM)
+                       PETROL_PRICE_INR, FUEL_PRICE_INR, ANNUAL_KM)
 from core.costs import MOD_COST_INR, CAR_LIFETIME_YR
 from core.compliance import check_compliance, MOD_LEGALITY, Legality
 from core.uncertainty import confidence_of
@@ -55,18 +55,13 @@ TIER_NAMES = {1: "Start here", 2: "Best value", 3: "Maximum"}
 
 
 def _budget_after(base_solve, sol) -> dict:
-    """The drag budget after a tier's modifications: subtract each mod's real
-    delta from the budget line it draws from. Re-applies the mod set to recover
-    the per-mod deltas (the grid search discarded them)."""
+    """The drag budget after a tier's modifications, exactly as the model left
+    it (re-applies the set; the grid search discarded the budget). Taken from
+    the model rather than rebuilt by subtracting each part's delta from one
+    line: the splitter, for one, draws on two lines (underbody + nose)."""
     from core.modifications import apply_mod_set
     ms = apply_mod_set(base_solve, sol.mod_list)
-    after = {k: float(base_solve[k]) for k in BUDGET_KEYS}
-    for r in ms.modifications:
-        if r.feasible:
-            comp = MOD_COMPONENT.get(r.mod_name)
-            if comp:
-                after[comp] = max(after[comp] - r.delta_Cd, 0.0)
-    return after
+    return {k: float(ms.budget_final[k]) for k in BUDGET_KEYS}
 
 
 def _tier_payload(car_key: str, sol, baseline_Cd: float,
@@ -125,18 +120,60 @@ MOD_SETTINGS = {
 }
 
 
+MOD_ORDER = list(MOD_SETTINGS)   # bit i of a combination mask = MOD_ORDER[i]
+
+
+def _combos(base_solve) -> list:
+    """
+    The EXACT model result for every one of the 2^6 combinations of the six
+    parts at their MOD_SETTINGS, indexed by bitmask over MOD_ORDER.
+
+    The page used to add up each part's standalone saving in JavaScript and
+    then add flat +8% / +5% "synergy" bonuses for skirts+diffuser and
+    panel+diffuser — the very bonus modifications.py had removed as a bug, and
+    applied to the WHOLE set's saving. Summing standalone savings also double-
+    counted parts that draw on the same budget line (panel and skirts both take
+    underbody drag). Net effect: the page overstated a set's saving by 5% on
+    average and up to 25%, and showed the Nexon's full package cutting 28.6% of
+    its drag when the model says 24.6%. Precomputing all 64 answers makes the
+    page and the tested Python agree by construction.
+
+    Each entry: [dCd, dCd_unc, *budget_after in BUDGET_KEYS order, implausible].
+    """
+    from itertools import combinations
+    from core.modifications import apply_mod_set
+    from core.uncertainty import delta_cd_uncertainty
+    fns = _mod_fns()
+    out = [None] * (1 << len(MOD_ORDER))
+    out[0] = [0.0, 0.0] + [round(float(base_solve[k]), 4) for k in BUDGET_KEYS] + [0]
+    for r in range(1, len(MOD_ORDER) + 1):
+        for combo in combinations(range(len(MOD_ORDER)), r):
+            mask = sum(1 << i for i in combo)
+            names = [MOD_ORDER[i] for i in combo]
+            ms = apply_mod_set(base_solve, [(fns[n], MOD_SETTINGS[n]) for n in names])
+            out[mask] = ([round(ms.delta_Cd_total, 4),
+                          round(delta_cd_uncertainty(ms.modifications), 4)]
+                         + [round(float(ms.budget_final[k]), 4) for k in BUDGET_KEYS]
+                         + [1 if ms.implausible else 0])
+    return out
+
+
+def _mod_fns() -> dict:
+    from core.modifications import (mod_wheel_covers, mod_underbody_panel,
+        mod_front_splitter, mod_side_skirts, mod_rear_spoiler, mod_rear_diffuser)
+    return {"wheel_covers": mod_wheel_covers, "underbody_panel": mod_underbody_panel,
+            "front_splitter": mod_front_splitter, "side_skirts": mod_side_skirts,
+            "rear_spoiler": mod_rear_spoiler, "rear_diffuser": mod_rear_diffuser}
+
+
 def _mod_options(base_solve) -> list:
     """Each modification applied on its own to the baseline: its ΔCd, the budget
-    line it draws from, cost, legality and confidence. The page sums a chosen
-    subset live, so the user can assemble any combination and watch the flow,
-    budget and savings respond."""
-    from core.modifications import (apply_mod_set, mod_wheel_covers,
-        mod_underbody_panel, mod_front_splitter, mod_side_skirts,
-        mod_rear_spoiler, mod_rear_diffuser)
+    line it draws from, cost, legality and confidence — what the page needs to
+    draw a part's chip. The saving of a chosen SET is looked up in _combos(),
+    never summed from these."""
+    from core.modifications import apply_mod_set
     from core.uncertainty import MOD_UNCERTAINTY
-    fns = {"wheel_covers": mod_wheel_covers, "underbody_panel": mod_underbody_panel,
-           "front_splitter": mod_front_splitter, "side_skirts": mod_side_skirts,
-           "rear_spoiler": mod_rear_spoiler, "rear_diffuser": mod_rear_diffuser}
+    fns = _mod_fns()
     out = []
     for mid, kwargs in MOD_SETTINGS.items():
         ms = apply_mod_set(base_solve, [(fns[mid], kwargs)])
@@ -207,6 +244,7 @@ def export_recommend(html_path: str = "web/recommend.html",
 
     payload = dict(
         defaults=dict(annual_km=ANNUAL_KM, petrol_inr=PETROL_PRICE_INR,
+                      diesel_inr=FUEL_PRICE_INR["diesel"],
                       lifetime_yr=CAR_LIFETIME_YR),
         slopes=slopes,
         # Custom-car mode borrows each archetype's representative: the shape
@@ -215,6 +253,8 @@ def export_recommend(html_path: str = "web/recommend.html",
         # uncertainty for that borrowed shape — see the JS.
         arch_reps=dict(hatchback="maruti_swift", sedan="honda_city",
                        suv="tata_nexon"),
+        mod_order=MOD_ORDER,
+        budget_keys=BUDGET_KEYS,
         cars=[],
     )
 
@@ -251,6 +291,7 @@ def export_recommend(html_path: str = "web/recommend.html",
             Cpb=round(baseline["Cpb"], 3),
             budget={k: round(float(baseline[k]), 4) for k in BUDGET_KEYS},
             mod_options=_mod_options(baseline),
+            combos=_combos(baseline),
             fuel=info.get("fuel_type", "petrol"),
             kerb_kg=info["kerb_weight_kg"],
             belly_ok=bool(comp.belly_actual_mm >= comp.belly_required_mm),

@@ -18,9 +18,6 @@ env/
 !output/validation_*.png
 !output/wltp_cycle.png
 
-# Data placeholders
-data/wltp_cycle.csv
-
 # Sibling project — its own separate git repo, never part of this one
 neural-aero/
 

@@ -21,16 +21,19 @@ Nothing is invented.
 
 WLTP cycle:
     The Worldwide Harmonised Light Vehicle Test Procedure (WLTP) is defined
-    in UN GTR No. 15 (2015, amended 2018). It replaces NEDC and is now
-    mandatory for all new cars sold in EU, UK, India (BIS IS 17874).
+    in UN GTR No. 15 (2015, amended 2018). It replaced NEDC in the EU and UK.
+    India currently type-approves on the Modified Indian Driving Cycle (MIDC)
+    and moves passenger cars (M1) to the WLTP cycle from 1 April 2027.
     The cycle is 1800 seconds, 23.266 km, with four phases:
         Low    : 0–589s,    v_max = 56.5 km/h  (urban)
         Medium : 589–1022s, v_max = 76.6 km/h  (suburban)
         High   : 1022–1477s,v_max = 97.4 km/h  (rural)
         Extra  : 1477–1800s,v_max = 131.3 km/h (motorway)
 
-    The speed-time profile used here is reconstructed from the published
-    GTR No.15 trace data (publicly available, UN UNECE repository).
+    The speed-time profile is the official Class 3b trace in
+    data/wltp_cycle.csv (provenance and checksums in data/README.txt). A
+    waypoint reconstruction remains only as a fallback, and it overstates the
+    aerodynamic energy term by about 11%.
 
 Reference constants:
     ρ_air       = 1.225 kg/m³   (ICAO standard atmosphere, sea level)
@@ -105,10 +108,10 @@ WLTC_SPEC = {
     #  phase        t_start t_end  distance_km  v_max_kmh
     "low":        (0,     589,   3.095,       56.5),
     "medium":     (589,   1022,  4.756,       76.6),
-    "high":       (1022,  1477,  7.158,       97.4),
+    "high":       (1022,  1477,  7.162,       97.4),
     "extra_high": (1477,  1800,  8.254,       131.3),
 }
-WLTC_TOTAL_KM = 23.263
+WLTC_TOTAL_KM = 23.266
 
 # Path to the official 1 Hz trace. If this file is populated, it is used
 # verbatim and the reconstruction below is bypassed entirely.
@@ -190,17 +193,19 @@ def build_wltp_cycle(calibrate: bool = True) -> Tuple[np.ndarray, np.ndarray]:
 
     Honesty note. The raw waypoint list is a hand-entered approximation of the
     official trace and it is not accurate: uncalibrated it covers 28.4 km
-    against a 23.26 km specification, a 22% overshoot, because it lacks much of
-    the cycle's low-speed and idle content. Fuel consumption per 100 km is
-    proportional to the ratio of integral(v^3) to integral(v), so that error
-    does NOT cancel between baseline and modified — it inflates absolute
-    L/100km and every rupee figure downstream. The per-phase calibration below
-    removes the distance error. For publication-grade absolute numbers, supply
-    the official trace; call cycle_report() to see exactly where you stand.
+    against a 23.27 km specification, a 22% overshoot, because it lacks much of
+    the cycle's low-speed and idle content. The per-phase calibration below
+    removes the distance error but NOT the shape error: checked against the
+    official trace, the calibrated reconstruction still overstates
+    integral(v^3)/integral(v) — the quantity every fuel saving is proportional
+    to — by 10.8% (medium phase +22%), and it contains 1-second speed jumps
+    of up to 11.6 m/s^2. Fuel savings computed on it are ~11% too high. The
+    official trace ships in data/wltp_cycle.csv, so this path only runs if
+    that file has been removed.
 
     Returns:
-        t_s  : time, seconds, shape (1800,)
-        v_ms : speed, m/s,   shape (1800,)
+        t_s  : time, seconds, shape (1801,) official / (1800,) reconstruction
+        v_ms : speed, m/s,   same shape
     """
     official = load_official_trace()
     if official is not None:
@@ -589,6 +594,11 @@ class SavingsResult:
 
 # Average petrol price in India 2024 (₹/litre) — Indian Oil Corp bulletin
 PETROL_PRICE_INR = 103.0
+# Diesel sells ~₹13/litre below petrol in Indian metros (IOCL 2024 retail
+# prices, ~₹88-90). An earlier version priced the diesel Scorpio-N's savings at
+# the petrol rate. Approximate — check your local pump.
+FUEL_PRICE_INR = {"petrol": PETROL_PRICE_INR, "diesel": 90.0,
+                  "hybrid": PETROL_PRICE_INR}
 # Average annual mileage India — Ministry of Road Transport survey 2023
 ANNUAL_KM = 15000
 # Average car lifetime — SIAM (Society of Indian Automobile Manufacturers)
@@ -604,7 +614,7 @@ def compute_savings(car_key: str,
 
     All figures are for Indian driving conditions:
         Annual km   : 15,000 km (MoRTH survey 2023)
-        Petrol price: ₹103/litre (Indian Oil Corp, 2024 average)
+        Fuel price  : ₹103/litre petrol, ₹90/litre diesel (IOCL, 2024)
         Lifetime    : 12 years (SIAM average)
     """
     car_info  = INDIAN_CARS[car_key]
@@ -622,7 +632,7 @@ def compute_savings(car_key: str,
     delta_pct     = delta_L_100km / base.L_per_100km_aero * 100
 
     annual_fuel_L = delta_L_100km / 100 * ANNUAL_KM
-    annual_cost   = annual_fuel_L * PETROL_PRICE_INR
+    annual_cost   = annual_fuel_L * FUEL_PRICE_INR.get(fuel_type, PETROL_PRICE_INR)
 
     # CO₂ avoided over lifetime
     co2_factor    = CO2_PER_LITRE.get(fuel_type, 2.31)
