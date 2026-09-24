@@ -1,0 +1,45 @@
+{
+ "seed": 777,
+ "rounds": 8,
+ "per_round": 75,
+ "n": 600,
+ "n_by_range": {
+  "in-range": 300,
+  "stretched": 300
+ },
+ "by_range": {
+  "in-range": {
+   "all-mods reduction #% outside": 35,
+   "all-mods Cd # beats production record [flagged at runtime]": 24,
+   "Cpb pinned at clip": 17,
+   "wake no longer dominant": 1
+  },
+  "stretched": {
+   "all-mods reduction #% outside": 67,
+   "all-mods Cd # beats production record [flagged at runtime]": 53,
+   "Cpb pinned at clip": 23,
+   "MESH: #-># panels": 9,
+   "wake no longer dominant": 5,
+   "Cd out of car range": 2,
+   "separation on the FRONT half": 2,
+   "CLIFF: #% trunk_height_norm": 1,
+   "CLIFF: #% windshield_angle_deg": 2,
+   "CLIFF: #% height_m": 1,
+   "CLIFF: #% rear_window_angle_deg": 1
+  }
+ },
+ "total": {
+  "all-mods reduction #% outside": 102,
+  "all-mods Cd # beats production record [flagged at runtime]": 77,
+  "Cpb pinned at clip": 40,
+  "wake no longer dominant": 6,
+  "MESH: #-># panels": 9,
+  "Cd out of car range": 2,
+  "separation on the FRONT half": 2,
+  "CLIFF: #% trunk_height_norm": 1,
+  "CLIFF: #% windshield_angle_deg": 2,
+  "CLIFF: #% height_m": 1,
+  "CLIFF: #% rear_window_angle_deg": 1
+ },
+ "source": "fuzz_log.txt"
+}

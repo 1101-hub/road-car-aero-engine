@@ -1,0 +1,6 @@
+Pre-fix audit of commit fb2f6d2 (extracted with git archive)
+[web] 598 UI-reachable (car, set) pairs: page minus model mean +5.4% (sd 6.1), max +25.1% (honda_city, underbody_panel+front_splitter+side_skirts), >5% in 48%; Nexon all parts: page 28.6% vs model 24.6% of Cd
+[spoiler] minimum net dCd over 27000 stock-car settings: +0.00002; 2 m chord at 14.9 deg on the Nexon: +0.1312
+[floor] 18/300 random plausible cars fall below Cd 0.20 with all six parts (6.0 +/- 1.4%); runtime flag present: False
+[vision] clean SUV silhouettes flagged confident: 0/4; shadowed Dzire mask: Cd 0.325, confident=True
+[coastdown] 10 Hz, 60 run-pairs: CdA bias +11.9 +/- 1.1% (standard error)

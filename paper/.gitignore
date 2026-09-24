@@ -1,0 +1,10 @@
+# LaTeX build artefacts (main.pdf is kept)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+build_log.txt

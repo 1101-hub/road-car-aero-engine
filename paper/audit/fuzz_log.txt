@@ -1,0 +1,45 @@
+round 1/8 (in-range, 75 cars): all-mods reduction #% outside=11, all-mods Cd # beats production record [flagged at runtime]=7, Cpb pinned at clip=4
+round 2/8 (stretched x1.3, 75 cars): all-mods reduction #% outside=23, all-mods Cd # beats production record [flagged at runtime]=16, Cpb pinned at clip=6, MESH: #-># panels=3, wake no longer dominant=3, Cd out of car range=1, separation on the FRONT half=1, CLIFF: #% trunk_height_norm=1, CLIFF: #% windshield_angle_deg=1, CLIFF: #% height_m=1
+round 3/8 (in-range, 75 cars): all-mods reduction #% outside=8, all-mods Cd # beats production record [flagged at runtime]=5, Cpb pinned at clip=4
+round 4/8 (stretched x1.3, 75 cars): all-mods Cd # beats production record [flagged at runtime]=14, all-mods reduction #% outside=11, Cpb pinned at clip=9, MESH: #-># panels=2
+round 5/8 (in-range, 75 cars): all-mods reduction #% outside=7, all-mods Cd # beats production record [flagged at runtime]=5, Cpb pinned at clip=3
+round 6/8 (stretched x1.3, 75 cars): all-mods reduction #% outside=17, all-mods Cd # beats production record [flagged at runtime]=10, Cpb pinned at clip=5, MESH: #-># panels=1
+round 7/8 (in-range, 75 cars): all-mods reduction #% outside=9, all-mods Cd # beats production record [flagged at runtime]=7, Cpb pinned at clip=6, wake no longer dominant=1
+round 8/8 (stretched x1.3, 75 cars): all-mods reduction #% outside=16, all-mods Cd # beats production record [flagged at runtime]=13, Cpb pinned at clip=3, MESH: #-># panels=3, wake no longer dominant=2, CLIFF: #% rear_window_angle_deg=1, Cd out of car range=1, separation on the FRONT half=1, CLIFF: #% windshield_angle_deg=1
+
+600 random cars in 2270s. Failure classes (count, % of cars):
+    102   17.0%  all-mods reduction #% outside
+     77   12.8%  all-mods Cd # beats production record [flagged at runtime]
+     40    6.7%  Cpb pinned at clip
+      9    1.5%  MESH: #-># panels
+      6    1.0%  wake no longer dominant
+      2    0.3%  Cd out of car range
+      2    0.3%  separation on the FRONT half
+      2    0.3%  CLIFF: #% windshield_angle_deg
+      1    0.2%  CLIFF: #% trunk_height_norm
+      1    0.2%  CLIFF: #% height_m
+      1    0.2%  CLIFF: #% rear_window_angle_deg
+
+First example of each failure class:
+  [hatchback] all-mods reduction 29.9% outside (0, 26)
+      {'length_m': 4.7225, 'height_m': 1.4268, 'width_m': 1.67, 'frontal_area_m2': 1.8702, 'windshield_angle_deg': 49.2517, 'rear_window_angle_deg': 77.9809, 'trunk_height_norm': 0.8824, 'underbody_clearance_norm': 0.1222, 'diffuser_angle_deg': 0.4463, 'diffuser_length_norm': 0.0632, 'plan_taper': 0.7861}
+  [hatchback] all-mods Cd 0.193 beats production record (flagged at runtime)
+      {'length_m': 4.7225, 'height_m': 1.4268, 'width_m': 1.67, 'frontal_area_m2': 1.8702, 'windshield_angle_deg': 49.2517, 'rear_window_angle_deg': 77.9809, 'trunk_height_norm': 0.8824, 'underbody_clearance_norm': 0.1222, 'diffuser_angle_deg': 0.4463, 'diffuser_length_norm': 0.0632, 'plan_taper': 0.7861}
+  [suv] Cpb pinned at clip (-0.420)
+      {'length_m': 3.4868, 'height_m': 1.8265, 'width_m': 1.9375, 'frontal_area_m2': 2.8828, 'windshield_angle_deg': 51.2179, 'rear_window_angle_deg': 24.8291, 'trunk_height_norm': 0.7475, 'underbody_clearance_norm': 0.0815, 'diffuser_angle_deg': 0.3427, 'diffuser_length_norm': 0.0537, 'plan_taper': 0.7689}
+  [hatchback] MESH: 500->700 panels moves Cd 0.208->0.253
+      {'length_m': 4.6815, 'height_m': 1.7614, 'width_m': 1.7978, 'frontal_area_m2': 2.5913, 'windshield_angle_deg': 48.9953, 'rear_window_angle_deg': 21.9995, 'trunk_height_norm': 0.5173, 'underbody_clearance_norm': 0.0622, 'diffuser_angle_deg': 6.8907, 'diffuser_length_norm': 0.0937, 'plan_taper': 0.974}
+  [suv] wake no longer dominant
+      {'length_m': 4.0818, 'height_m': 1.9604, 'width_m': 1.7583, 'frontal_area_m2': 2.7697, 'windshield_angle_deg': 67.7205, 'rear_window_angle_deg': 20.3721, 'trunk_height_norm': 0.6303, 'underbody_clearance_norm': 0.126, 'diffuser_angle_deg': 2.7135, 'diffuser_length_norm': 0.1084, 'plan_taper': 0.9424}
+  [sedan] Cd out of car range (0.148)
+      {'length_m': 3.8887, 'height_m': 1.9183, 'width_m': 1.5956, 'frontal_area_m2': 2.4864, 'windshield_angle_deg': 63.4039, 'rear_window_angle_deg': 14.0867, 'trunk_height_norm': 0.5379, 'underbody_clearance_norm': 0.0604, 'diffuser_angle_deg': 2.0071, 'diffuser_length_norm': 0.1355, 'plan_taper': 0.7507}
+  [sedan] separation on the FRONT half (sep_x=0.489)
+      {'length_m': 3.8887, 'height_m': 1.9183, 'width_m': 1.5956, 'frontal_area_m2': 2.4864, 'windshield_angle_deg': 63.4039, 'rear_window_angle_deg': 14.0867, 'trunk_height_norm': 0.5379, 'underbody_clearance_norm': 0.0604, 'diffuser_angle_deg': 2.0071, 'diffuser_length_norm': 0.1355, 'plan_taper': 0.7507}
+  [sedan] CLIFF: +1% trunk_height_norm moves Cd 0.148->0.207
+      {'length_m': 3.8887, 'height_m': 1.9183, 'width_m': 1.5956, 'frontal_area_m2': 2.4864, 'windshield_angle_deg': 63.4039, 'rear_window_angle_deg': 14.0867, 'trunk_height_norm': 0.5379, 'underbody_clearance_norm': 0.0604, 'diffuser_angle_deg': 2.0071, 'diffuser_length_norm': 0.1355, 'plan_taper': 0.7507}
+  [sedan] CLIFF: +1% windshield_angle_deg moves Cd 0.148->0.206
+      {'length_m': 3.8887, 'height_m': 1.9183, 'width_m': 1.5956, 'frontal_area_m2': 2.4864, 'windshield_angle_deg': 63.4039, 'rear_window_angle_deg': 14.0867, 'trunk_height_norm': 0.5379, 'underbody_clearance_norm': 0.0604, 'diffuser_angle_deg': 2.0071, 'diffuser_length_norm': 0.1355, 'plan_taper': 0.7507}
+  [sedan] CLIFF: +1% height_m moves Cd 0.148->0.208
+      {'length_m': 3.8887, 'height_m': 1.9183, 'width_m': 1.5956, 'frontal_area_m2': 2.4864, 'windshield_angle_deg': 63.4039, 'rear_window_angle_deg': 14.0867, 'trunk_height_norm': 0.5379, 'underbody_clearance_norm': 0.0604, 'diffuser_angle_deg': 2.0071, 'diffuser_length_norm': 0.1355, 'plan_taper': 0.7507}
+  [sedan] CLIFF: +1% rear_window_angle_deg moves Cd 0.278->0.293
+      {'length_m': 4.7352, 'height_m': 1.5807, 'width_m': 1.6993, 'frontal_area_m2': 2.1836, 'windshield_angle_deg': 70.9374, 'rear_window_angle_deg': 30.8877, 'trunk_height_norm': 0.4857, 'underbody_clearance_norm': 0.1486, 'diffuser_angle_deg': 1.2648, 'diffuser_length_norm': 0.0663, 'plan_taper': 0.9695}

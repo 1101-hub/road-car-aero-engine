@@ -1,0 +1,23 @@
+{
+ "web_nexon_all_page_pct": 28.55006501577838,
+ "web_nexon_all_model_pct": 24.63865094460451,
+ "web_n": 598,
+ "web_mean": 5.356817677676637,
+ "web_sd": 6.1386624002154,
+ "web_max": 25.1262645272332,
+ "web_share_over5": 47.82608695652174,
+ "spoiler_n": 27000,
+ "spoiler_min": 1.89972407885487e-05,
+ "spoiler_2m": 0.13121179344662606,
+ "floor_n": 300,
+ "floor_pct": 6.0,
+ "floor_se": 1.3711309200802086,
+ "floor_enforced": false,
+ "vision_suv_confident": 0,
+ "vision_suv_n": 4,
+ "vision_shadow_cd": 0.325174879680961,
+ "vision_shadow_confident": true,
+ "coast_n": 60,
+ "coast_bias": 11.939347973583267,
+ "coast_bias_se": 1.093245534284476
+}

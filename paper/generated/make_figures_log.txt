@@ -1,0 +1,14 @@
+[     0s] mesh convergence
+[   204s] validation
+[   221s] drive cycle
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+[   223s] modifications and recommendations
+[   552s] 3D panel model
+[   993s] silhouette reader
+[  1036s] coastdown Monte Carlo
+[  1091s]   1 Hz, calm: 49.7%, 25.4%, 15.6%, 10.4%
+[  1203s]   10 Hz, calm: 16.1%, 7.9%, 5.3%, 3.8%
+[  1318s]   10 Hz, gust sd 0.5 m/s: 53.9%, 25.3%, 18.3%, 12.4%
+[  1438s]   10 Hz, gust sd 1.0 m/s: 98.1%, 50.1%, 40.9%, 23.7%
+[  1439s] wrote 192 numbers; done

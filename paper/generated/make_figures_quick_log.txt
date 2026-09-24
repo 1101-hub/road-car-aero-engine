@@ -1,0 +1,10 @@
+[     0s] mesh convergence
+[    91s] validation
+[    98s] drive cycle
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+[    99s] modifications and recommendations
+[   231s] 3D panel model
+[   538s] silhouette reader
+[   582s] coastdown Monte Carlo skipped (--quick): earlier numbers kept
+[   582s] wrote 195 numbers; done
