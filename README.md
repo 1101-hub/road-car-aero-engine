@@ -16,7 +16,7 @@ A car's aerodynamics is fixed at the factory and never revisited, yet aerodynami
 
 It's free, runs in any phone or laptop browser, needs no login, and works offline once loaded — for owners who have a smartphone but no engineering knowledge and no access to CFD or a wind tunnel. Even a 3–5% aerodynamic saving across a fraction of the fleet avoids millions of tonnes of CO₂ and real money per household each year (SDG 13, SDG 12).
 
-Built to be **checkable, not trusted**: photos are processed on-device and never uploaded; every output carries an uncertainty band; a physical sanity bound blocks impossible claims (no bolt-on part can beat the most aerodynamic production car ever built); legal guidance is flagged *"unverified — confirm with your RTO."* It ships with a road test so you can catch it being wrong.
+Built to be **checkable, not trusted**: photos are processed on-device and never uploaded; every output carries an uncertainty band; a physical sanity bound blocks impossible claims (no set of bolt-on parts may take a car below Cd 0.20, the value Mercedes-Benz publishes for the EQS); legal guidance is flagged *"unverified — confirm with your RTO."* It ships with a road test so you can catch it being wrong.
 
 ---
 
@@ -86,11 +86,11 @@ Drag is integrated over the WLTP drive cycle to get fuel: `F = ½ρv²CdA → P 
 
 Every saving is proportional to one property of the cycle, ∫v³dt / ∫v dt. The hand-built reconstruction this project used before matched every published phase distance, yet overstated that quantity by 10.8%. Every rupee figure was about 11% high until the official trace replaced it.
 
-A **Pareto optimiser** then evaluates 576 modification combinations against two objectives — maximise fuel saved, minimise installation complexity — and splits the frontier into three tiers. Any combination that would take a car below Cd 0.20, the most aerodynamic production car ever built, is flagged at runtime and never recommended.
+A **Pareto optimiser** then evaluates 576 modification combinations against two objectives — maximise fuel saved, minimise installation complexity — and splits the frontier into three tiers. Any combination that would take a car below Cd 0.20, the published value of the Mercedes-Benz EQS, a series-production car shaped for low drag from the outset, is flagged at runtime and never recommended.
 
 ### Can you legally fit it?
 
-Every recommendation is checked on two axes ([core/compliance.py](core/compliance.py)). **Statutory:** the Motor Vehicles Act 1988, s.52 — a vehicle may not be altered away from its registered specification; splitters, skirts, spoilers and diffusers are flagged **NEEDS RTO APPROVAL**, while wheel covers and the concealed underbody panel pass. **Practical:** a standard Indian speed breaker (IRC:99, 3.7 m × 0.10 m) is a ~17 m arc; the belly clearance to straddle it is the sagitta over half the wheelbase, and the ramp angle bounds a splitter's approach — geometry, no statute needed.
+Every recommendation is checked on two axes ([core/compliance.py](core/compliance.py)). **Statutory:** the Motor Vehicles Act 1988, s.52 — a vehicle may not be altered away from its registered specification; splitters, skirts, spoilers and diffusers are flagged **NEEDS RTO APPROVAL**, while wheel covers and the concealed underbody panel pass. **Practical:** the sharpest speed hump in IRC:99-2018 Table 3.1 (3.0 m × 0.10 m, 20 km/h design speed) is an 11 m arc; the belly clearance to straddle it is the sagitta over half the wheelbase, and the ramp angle bounds a splitter's approach — geometry, no statute needed.
 
 Every legal citation carries a **verification status**: the Motor Vehicles Act reading ships marked `NEEDS_VERIFICATION`, and a test fails if anyone upgrades it without reading the primary source. (An earlier version cited "CMVR Rule 95(1)" for a clearance minimum; the rule number couldn't be verified, so it was replaced by the speed-breaker geometry, which needs no citation to be true.) **None of this is legal advice.**
 

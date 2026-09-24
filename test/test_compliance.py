@@ -34,8 +34,8 @@ def test_hump_radius_matches_closed_form():
     """R = c^2/(8h) + h/2 for a circular segment."""
     expected = HUMP_CHORD_M ** 2 / (8 * HUMP_HEIGHT_M) + HUMP_HEIGHT_M / 2
     assert hump_radius_m() == pytest.approx(expected)
-    # 3.7m x 0.10m hump -> about a 17m radius arc
-    assert 17.0 < hump_radius_m() < 17.3
+    # 3.0m x 0.10m hump -> the 11 m radius tabulated in IRC:99-2018 Table 3.1
+    assert round(hump_radius_m()) == 11
 
 
 def test_belly_clearance_is_the_sagitta():
@@ -55,10 +55,10 @@ def test_longer_wheelbase_needs_more_clearance():
 
 
 def test_hump_ramp_angle_is_shallow_but_real():
-    """A standard hump face is about 6 degrees. Any overhang with a shallower
-    approach angle than that will strike it."""
+    """The sharpest IRC:99-2018 hump face is about 7.6 degrees at its edge. Any
+    overhang with a shallower approach angle than that will strike it."""
     a = hump_ramp_angle_deg()
-    assert 5.0 < a < 8.0
+    assert 7.0 < a < 8.0
 
 
 def test_approach_angle_falls_as_the_overhang_grows():

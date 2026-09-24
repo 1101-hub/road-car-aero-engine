@@ -104,7 +104,7 @@ def boot_se(values, stat=rms, n=2000):
 
 
 MEAS = [k for k in INDIAN_CARS if "estimat" not in INDIAN_CARS[k]["Cd_source"].lower()]
-REF_ROUND = 0.005          # published Cd are quoted to two decimals
+REF_ROUND = 0.005          # reported Cd are quoted to two decimals
 
 # ════════════════════════════════════════════════════════════════
 # 1. MESH: per-car discretisation uncertainty, convergence figure
@@ -291,7 +291,7 @@ for a, col in CLASS_COLOR.items():
     ax.scatter([], [], color=col, s=20, label=a)
 ax.scatter([], [], facecolor="white", edgecolor="k", s=20, label="estimated reference")
 ax.set_xlim(lo, hi); ax.set_ylim(lo, hi)
-ax.set_xlabel("published $C_d$"); ax.set_ylabel("predicted $C_d$")
+ax.set_xlabel("reported $C_d$"); ax.set_ylabel("predicted $C_d$")
 ax.legend(frameon=False, loc="upper left", fontsize=7)
 save(fig, "validation_scatter.pdf")
 
@@ -310,6 +310,9 @@ save(fig, "validation_rms.pdf")
 # ════════════════════════════════════════════════════════════════
 log("drive cycle")
 import core.wltp as W
+mac("annualKm", f"{W.ANNUAL_KM:,}".replace(",", "{,}"))
+mac("petrolInr", f"{W.FUEL_PRICE_INR['petrol']:.2f}")
+mac("dieselInr", f"{W.FUEL_PRICE_INR['diesel']:.2f}")
 t_o, v_o = W.build_wltp_cycle()
 _orig = W.load_official_trace
 W.load_official_trace = lambda *a, **k: None
@@ -414,6 +417,21 @@ for k in INDIAN_CARS:
                 mac("swiftOnePct", f"{s.delta_Cd / pred[k] * 100:.1f}")
     if k == "tata_nexon":
         mac("nexonTopPct", f"{top.delta_Cd / pred[k] * 100:.1f}")
+
+# Underbody panel alone and the underbody component, as shares of Cd, for the
+# comparison with wind-tunnel measurements in the Discussion.
+from core.modifications import apply_mod_set, mod_underbody_panel
+panel_pct, under_pct = {}, {}
+for k in INDIAN_CARS:
+    b = solve_car(k)
+    ms = apply_mod_set(b, [(mod_underbody_panel, dict(coverage_fraction=1.0))])
+    panel_pct[k] = ms.delta_Cd_total / b["Cd"] * 100
+    under_pct[k] = b["Cd_underbody"] / b["Cd"] * 100
+mac("panelPctSwift", f"{panel_pct['maruti_swift']:.1f}")
+mac("panelPctMin", f"{min(panel_pct.values()):.1f}")
+mac("panelPctMax", f"{max(panel_pct.values()):.1f}")
+mac("underPctMin", f"{min(under_pct.values()):.1f}")
+mac("underPctMax", f"{max(under_pct.values()):.1f}")
 with open(os.path.join(GEN, "fleet_table.tex"), "w", encoding="utf-8") as fh:
     fh.writelines(fleet_rows)
 with open(os.path.join(GEN, "swift_table.tex"), "w", encoding="utf-8") as fh:

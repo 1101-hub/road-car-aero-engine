@@ -19,9 +19,8 @@
 
 \input{generated/numbers.tex}
 
-\title{\tbd{Working title} Screening bolt-on aerodynamic modifications for
-passenger cars with a budget-constrained source-panel model, uncertainty
-propagation and a coastdown resolution analysis}
+\title{\tbd{Working title} Bounding the drag reduction of aftermarket
+aerodynamic parts by the drag component each part acts on}
 \author{Amulya \tbd{surname}\\
 \small \tbd{school, city}, India \quad \tbd{email}}
 \date{\tbd{draft, 23 September 2026}}
@@ -31,31 +30,32 @@ propagation and a coastdown resolution analysis}
 
 \begin{abstract}
 Aftermarket aerodynamic parts are sold to car owners without a car-specific
-estimate of their effect on drag. We describe an open screening model for six
-bolt-on parts. A two-dimensional source-panel solution of a car's longitudinal
-section, closed with a turbulent separation criterion and a base-pressure law,
-partitions the drag coefficient $\cd$ into six components. Each part is
-modelled as a reduction of one component, bounded by that component. Fuel
-savings are integrated over the official Worldwide harmonised Light vehicles
-Test Cycle (WLTC, Class~3b), and uncertainties are propagated to every output.
-A coastdown estimator recovers the drag area $\cdA$ of a real car from GPS
-speed logs.
+estimate of their effect on drag. This work bounds the effect of each of six
+bolt-on parts by the drag component that the part acts on. A two-dimensional
+source-panel solution of a car's longitudinal section, closed with a turbulent
+separation criterion and a base-pressure law, partitions the drag coefficient
+$\cd$ into six components. Each part removes a stated fraction of one
+component and cannot remove more than that component. The model sizes the
+components. It is not used to predict absolute $\cd$, and an estimate of a
+part's effect is a narrower claim than a prediction of $\cd$. Fuel savings are
+integrated over the official Worldwide harmonised Light vehicles Test Cycle
+(WLTC, Class~3b), and uncertainties are propagated to every output.
 
-Against the \nMeas{} cars with a published $\cd$, the model's root-mean-square
-(RMS) relative error is $\rmsIn\pm\rmsInSe\%$ in sample. Under leave-one-out
-(LOO) cross-validation it is $\rmsLoo\pm\rmsLooSe\%$, compared with
-$\rmsMeanOthers\pm\rmsMeanOthersSe\%$ for predicting the mean $\cd$ of the
-other cars (bootstrap standard errors). For a Maruti Suzuki Swift, wheel covers
-and an underbody panel reduce $\cd$ by $\swiftTwodCd\pm\swiftTwodCdSe$ and fuel
-use by $\swiftTwoL\pm\swiftTwoLSe$~L/100\,km. In a Monte Carlo study the
-coastdown estimator detects a change of $\resTenCalm\pm\resSeTenCalm\%$ in
-$\cdA$ (80\% power, 8 run-pairs, 10\,Hz logging, calm air). A verification
-campaign found that a calibrated reconstruction of the drive cycle had
-overstated every fuel saving by \cycleOver\%.
-
-The model does not predict absolute $\cd$ better than a class average. It
-bounds what each part can remove. Measured coastdowns are required to validate
-the part effects.
+For a Maruti Suzuki Swift, wheel covers and an underbody panel reduce $\cd$ by
+$\swiftTwodCd\pm\swiftTwodCdSe$ and fuel use by $\swiftTwoL\pm\swiftTwoLSe$~L/100\,km.
+Against the \nMeas{} cars with a reported $\cd$, the root-mean-square (RMS)
+relative error of the model is $\rmsIn\pm\rmsInSe\%$ in sample and
+$\rmsLoo\pm\rmsLooSe\%$ under leave-one-out (LOO) cross-validation, compared
+with $\rmsMeanOthers\pm\rmsMeanOthersSe\%$ for predicting the mean $\cd$ of the
+other cars and $\rmsClassOthers\pm\rmsClassOthersSe\%$ for predicting the mean
+of the other cars of the same body class (bootstrap standard errors). The
+model therefore predicts absolute $\cd$ no better than a class average. A coastdown estimator recovers the drag
+area $\cdA$ of a real car from GPS speed logs. In a Monte Carlo study it
+detects a change of $\resTenCalm\pm\resSeTenCalm\%$ in $\cdA$ (80\% power, 8
+run-pairs, 10\,Hz logging, calm air), which is smaller than the predicted
+effect of wheel covers and an underbody panel. A verification campaign found
+that a calibrated reconstruction of the drive cycle had overstated every fuel
+saving by \cycleOver\%.
 \end{abstract}
 
 % ═════════════════════════════════════════════════════════════════════════════
@@ -103,17 +103,39 @@ A drag reduction is worth a fuel saving that depends on how the car is driven.
 Standardised drive cycles fix a speed trace for comparison. India type-approves
 cars on the Modified Indian Driving Cycle (MIDC) and moves passenger cars to
 the Worldwide harmonised Light vehicles Test Procedure (WLTP) and its test
-cycle (WLTC) from April 2027 \citep{gtr15,autocar2027}. A car's actual drag
+cycle (WLTC) from April 2027 \citep{gtr15,gsr2026}. A car's actual drag
 area can be measured without a wind tunnel by a coastdown test, in which the
 car decelerates in neutral and the fitted road-load curve yields $\cdA$
 \citep{white1972,saej1263,saej2263}.
 
-India has a large passenger-car fleet and an aftermarket for body parts
-\tbd{cite fleet statistics, e.g. MoRTH}. No openly available method combines a
-car-specific, physically bounded estimate of each part's effect, its fuel and
-cost consequence with stated uncertainty, a check against Indian vehicle
+This work makes a narrower claim than a prediction of $\cd$. A section
+model partitions $\cd$ into named components: pressure drag, skin friction,
+underbody drag, wheel drag, cooling drag and appendage drag. Each component is
+computed from the dimensions of the specific car. Each part is modelled as
+removing a stated fraction of one component, so its estimated effect cannot
+exceed that component. The role of the section model is to size the
+components that bound the part effects. The role of the coastdown estimator is
+to measure whether a predicted effect occurs on the road.
+
+The obvious objection is that a model which predicts absolute $\cd$ no better
+than a class average gives no reason to trust its estimate of a change in
+$\cd$. The objection conflates two claims. A prediction of $\cd$ asserts the
+sum of all components. An estimate of a part's effect asserts a fraction of
+one component. An error in the sum can lie in components that no part acts
+on, and a correct sum does not imply correct components. The accuracy of the
+sum therefore neither confirms nor refutes the estimate for a part. The part
+estimate is also the weaker claim. It asserts that the part removes no more
+than the named component and that the removed fraction lies within a stated
+range. It does not assert that the resulting change in $\cd$ is correct. That
+assertion requires a measurement of the change on the car, and it is not made
+here.
+
+India had \tbd{number} registered cars, jeeps and taxis on \tbd{date}
+\citep{morthrtyb}. No openly available method combines a car-specific,
+physically bounded estimate of each part's effect, its fuel and cost
+consequence with stated uncertainty, a check against Indian vehicle
 regulations and road geometry, and a procedure by which the owner can measure
-the result. The present work addresses that gap.
+the result. This work addresses that gap.
 
 % ═════════════════════════════════════════════════════════════════════════════
 \section{Methods}\label{sec:methods}
@@ -160,7 +182,7 @@ pressure coefficient (dimensionless) is
 \begin{equation}
 C_p = 1-\left(V_t/V_\infty\right)^2 .
 \end{equation}
-We use $V_\infty=27.8$\,m/s (100\,km/h).
+The freestream speed is $V_\infty=27.8$\,m/s (100\,km/h).
 
 \paragraph{Separation.}
 Turbulent separation on the upper surface is located with Stratford's
@@ -222,7 +244,7 @@ $C_{D,a}$ are fixed per body class (\cref{app:constants}). They include the
 roof rails and larger mirrors of SUVs, which a longitudinal section does not
 represent.
 
-Five constants are fitted to the published $\cd$ values of the reference set
+Five constants are fitted to the reported $\cd$ values of the reference set
 (\cref{sec:reference}): $K_{3D}=0.44$, $C_0=0.14$, $C_1=0.20$, $C_2=0.23$ and
 $K_R=3.4$.
 
@@ -230,11 +252,13 @@ $K_R=3.4$.
 
 The reference set contains ten cars sold in India (\cref{tab:validation}). For
 each car the length, width, height, wheelbase, frontal area, kerb mass and fuel
-type are taken from manufacturer specifications. Six cars have a published
-$\cd$ \tbd{cite the manufacturer source of each published value}. For the other four, the reference $\cd$ is an estimate, so these four
-are excluded from all accuracy statistics. The published values are quoted to
-two decimals, and we assign them an uncertainty of $\pm0.005$ from that
-rounding alone.
+type are taken from manufacturer specifications. Six cars have a reported
+$\cd$ \tbd{No manufacturer source has been located for any of the six values.
+The fit of \cref{sec:budget} and the validation of \cref{sec:res-validation}
+depend on them. Decision pending: see the author's notes}. For the other four,
+the reference $\cd$ is an estimate, so these four are excluded from all
+accuracy statistics. The reported values are quoted to two decimals, and each
+is assigned an uncertainty of $\pm0.005$ from that rounding alone.
 
 \subsection{Modification models}\label{sec:mods}
 
@@ -246,8 +270,9 @@ first leaves. The diffuser and the spoiler act on the base pressure, and each
 is scaled by $s=C_{pb}/C_{pb,0}$, the fraction of the original base suction
 that remains. The spoiler gain saturates at $R_{\max}=\spoilerMax$. This value
 is a modelling assumption, not a measurement. A set whose final $\cd$ falls
-below 0.20, which is below the lowest values reported for series-production
-cars \tbd{cite}, is flagged and excluded from recommendations.
+below 0.20 is flagged and excluded from recommendations. The value is the
+drag coefficient published for the Mercedes-Benz EQS \citep{mbeqs}, a
+series-production car shaped for low drag from the outset.
 
 \begin{table}[htbp]
 \centering\small
@@ -290,18 +315,22 @@ differences between two values of $\cd$ are reported, because the model omits
 inertial, idling and part-load losses. The speed trace is the official WLTC
 Class~3b trace \citep{gtr15} as tabulated by the European Commission Joint
 Research Centre, verified against its published checksums \citep{jrcwltp}.
-Annual savings assume 15{,}000\,km per year \tbd{cite} at \rupee103 per
-litre of petrol and \rupee90 per litre of diesel \tbd{cite retail prices}. CO$_2$ uses 2.31 and 2.68\,kg per litre
-\citep{ipcc2006}.
+Annual savings assume the mean annual distance of cars in Delhi,
+$\annualKm\pm435$\,km from a survey of 2220 cars \citep{goel2016}, and the
+retail prices at Delhi on 24 September 2026, \rupee\petrolInr{} per litre of
+petrol and \rupee\dieselInr{} per litre of diesel \citep{ppac2026}. CO$_2$ uses
+2.31 and 2.68\,kg per litre \citep{ipcc2006}.
 
 \subsection{Uncertainty propagation}\label{sec:uncertainty}
 
-Each part $m$ carries a relative uncertainty $u_m$, taken as the half-width of
-its published range of $\Delta\cd$ relative to the range's centre
-\tbd{verify ranges against \citet{hucho1998}}: 0.30 for wheel covers, 0.35 for
-the panel, 0.50 for the splitter, skirts and diffuser, and 0.60 for the
-spoiler. A relative scale uncertainty of 0.10 represents the calibration. The
-uncertainty of a set's reduction is
+Each part $m$ carries a relative uncertainty $u_m$: 0.30 for wheel covers,
+0.35 for the panel, 0.50 for the splitter, skirts and diffuser, and 0.60 for
+the spoiler. These values are modelling assumptions. They are larger for the
+parts whose effect depends more on sizing and placement \citep{hucho1998}
+\tbd{replace with tabulated ranges if Hucho gives them; otherwise keep as
+assumptions}. They set the reported uncertainty and do not enter the central
+estimates. A relative scale uncertainty of 0.10 represents the calibration.
+The uncertainty of a set's reduction is
 \begin{equation}
 \sigma_{\Delta\cd}^2=\sum_m\left(u_m\,\Delta C_{d,m}\right)^2+\left(0.10\sum_m\Delta C_{d,m}\right)^2 .
 \end{equation}
@@ -320,9 +349,10 @@ The compliance check applies a reading of Section~52 of the Motor Vehicles
 Act, 1988 \citep{mva1988}. Under that reading only wheel covers and a
 concealed underbody panel require no change to the registered particulars.
 This reading is an engineering interpretation, not a legal determination. The
-check also tests clearance over a standard speed breaker, a circular hump of
-chord $c_h=3.7$\,m and height $h_h=0.10$\,m \citep{irc99}. The hump radius is
-$R=c_h^2/8h_h+h_h/2=17.2$\,m. A car of wheelbase $b$ needs a belly clearance of
+check also tests clearance over the sharpest circular speed hump of the
+Indian Roads Congress guidelines, designed for 20\,km/h, with chord
+$c_h=3.0$\,m and height $h_h=0.10$\,m \citep{irc99}. The hump radius is
+$R=c_h^2/8h_h+h_h/2=11.3$\,m. A car of wheelbase $b$ needs a belly clearance of
 $R-\sqrt{R^2-(b/2)^2}$ plus a 25\,mm margin.
 
 \subsection{Landmark and silhouette readers}\label{sec:readers}
@@ -391,7 +421,7 @@ For each car with a published $\cd$, the five fitted constants are refitted by
 bounded least squares on the other five cars, and the held-out car is
 predicted. This is leave-one-out (LOO) cross-validation, and its accuracy is
 summarised by the root-mean-square (RMS) relative error. Two baselines use no
-physics. The first predicts the mean published
+physics. The first predicts the mean reported
 $\cd$ of the other five cars. The second predicts the mean of the other cars
 of the same body class. Standard errors of all RMS values come from 2000
 bootstrap resamples of the cars.
@@ -418,13 +448,13 @@ standard deviation of the estimates and the mean reported uncertainty.
 \paragraph{Randomised invariant testing.}
 The seed-\fuzzSeed{} run draws \fuzzN{} random geometries. Of these,
 \fuzzNin{} lie within the plausible ranges of \cref{app:constants} and
-\fuzzNst{} are stretched 30\% beyond them. On each geometry we check that the
-section is closed and not self-intersecting and that every budget component is
-positive. We check that $C_{pb}$ lies inside its clip limits, that separation
-lies on the rear half, and that $\cd$ changes by less than 5\% for a 1\%
-change of any shape parameter and for $N=700$ against $N=1500$. With all six
-parts at their largest settings, we check that the reduction lies below 26\%
-of $\cd$ and that the final $\cd$ is at least 0.20 or else flagged.
+\fuzzNst{} are stretched 30\% beyond them. Each geometry is checked for a
+closed section without self-intersection and for positive budget components.
+It is checked that $C_{pb}$ lies inside its clip limits, that separation lies
+on the rear half, and that $\cd$ changes by less than 5\% for a 1\% change of
+any shape parameter and for $N=700$ against $N=1500$. With all six parts at
+their largest settings, it is checked that the reduction lies below 26\% of
+$\cd$ and that the final $\cd$ is at least 0.20 or else flagged.
 
 \paragraph{Pre-fix audit.}
 The campaign found defects in the code, which were then corrected. To report
@@ -465,10 +495,10 @@ consistent with $\cd^\infty+b/N$ ($R^2\ge\meshRsqMin$).}
 \label{fig:mesh}
 \end{figure}
 
-\subsection{Validation against published drag coefficients}\label{sec:res-validation}
+\subsection{Validation against reported drag coefficients}\label{sec:res-validation}
 
 \Cref{tab:validation} and \cref{fig:validation-scatter} compare the predicted
-and published $\cd$. Over the \nMeas{} cars with a published value, the RMS
+and reported $\cd$. Over the \nMeas{} cars with a reported value, the RMS
 relative error is $\rmsIn\pm\rmsInSe\%$, the mean signed error is \biasIn\%,
 and the largest error in magnitude is \errCreta\% (Hyundai Creta). The
 errors of the three hatchbacks are \errSwift\%, \errItwenty\% and \errAltroz\%,
@@ -484,16 +514,16 @@ the same class).
 
 \begin{table}[htbp]
 \centering\small
-\caption{Predicted and published drag coefficients for the ten reference cars.
-Published values carry $\pm0.005$ from their two-decimal rounding. Predicted
+\caption{Predicted and reported drag coefficients for the ten reference cars.
+Reported values carry $\pm0.005$ from their two-decimal rounding. Predicted
 values carry the discretisation uncertainty $u_{\mathrm{mesh}}$. The error is
-relative to the published value, with both uncertainties propagated. The LOO
+relative to the reported value, with both uncertainties propagated. The LOO
 column gives the error when the five constants are refitted without the car.
 $^\dagger$Estimated reference, excluded from all statistics.}
 \label{tab:validation}
 \begin{tabular}{@{}llllll@{}}
 \toprule
-Car & Class & Published $\cd$ & Predicted $\cd$ & Error (\%) & LOO error (\%)\\
+Car & Class & Reported $\cd$ & Predicted $\cd$ & Error (\%) & LOO error (\%)\\
 \midrule
 \tablerows{generated/validation_table.tex}
 \bottomrule
@@ -504,8 +534,8 @@ Car & Class & Published $\cd$ & Predicted $\cd$ & Error (\%) & LOO error (\%)\\
 \centering
 \begin{subfigure}[t]{0.48\textwidth}\centering
 \includegraphics[width=\linewidth]{figures/validation_scatter.pdf}
-\caption{Predicted against published $\cd$ for the ten reference cars (filled markers
-show published references, open markers estimated ones). Error bars give $\pm0.005$
+\caption{Predicted against reported $\cd$ for the ten reference cars (filled markers
+show reported references, open markers estimated ones). Error bars give $\pm0.005$
 rounding (horizontal) and $u_{\mathrm{mesh}}$ (vertical). The shaded band is
 $\pm10\%$ on either side of equality. Hatchbacks lie above the band's centre line and SUVs
 below it.}
@@ -513,13 +543,13 @@ below it.}
 \end{subfigure}\hfill
 \begin{subfigure}[t]{0.48\textwidth}\centering
 \includegraphics[width=\linewidth]{figures/validation_rms.pdf}
-\caption{RMS relative error over the \nMeas{} cars with a published $\cd$: the
+\caption{RMS relative error over the \nMeas{} cars with a reported $\cd$: the
 section model in sample ($\rmsIn\%$) and under LOO ($\rmsLoo\%$), and two
 baselines without physics ($\rmsMeanOthers\%$ and $\rmsClassOthers\%$). Error
 bars are bootstrap standard errors from 2000 resamples.}
 \label{fig:validation-rms}
 \end{subfigure}
-\caption{Validation of the section model against published drag
+\caption{Validation of the section model against reported drag
 coefficients.}
 \label{fig:validation}
 \end{figure}
@@ -540,8 +570,9 @@ plan-view rounding of the nose, the square back gives $\cd=\ahmedSharpZero$.
 \centering
 \includegraphics[width=0.55\textwidth]{figures/ahmed.pdf}
 \caption{Drag coefficient of the Ahmed body against rear slant angle $\varphi$:
-experiment \citep{ahmed1984} (squares) \tbd{verify the tabulated experimental
-values against the original figure}, the 3D panel model with plan-view nose
+experiment \citep{ahmed1984} (squares) \tbd{the tabulated values (0.250,
+0.230, 0.285, 0.378, 0.260 and 0.255 at 0, 12.5, 25, 30, 35 and $40^\circ$)
+are taken from secondary sources and must be read from the original figure}, the 3D panel model with plan-view nose
 rounding (circles, with error bars equal to the change between the default
 and refined meshes) and without it (dashed). The difference from experiment is
 \ahmedErrZero\% at $0^\circ$ and \ahmedErrThirty\% at the experimental maximum
@@ -592,7 +623,7 @@ height $c\sin\alpha$. The largest net reductions are \spMaxCity{},
 increase in drag above \spZeroCity, \spZeroSwift{} and \spZeroNexon\,mm.
 
 \Cref{tab:swift} lists the three Pareto tiers for the Swift, for which the
-section model gives $\cd=\cdSwift\pm\ucdSwift$ against a published 0.32. The
+section model gives $\cd=\cdSwift\pm\ucdSwift$ against a reported 0.32. The
 middle tier, wheel covers and an underbody panel, reduces $\cd$ by
 $\swiftTwodCd\pm\swiftTwodCdSe$ (\swiftTwoPct\% of $\cd$). It reduces fuel use
 by $\swiftTwoL\pm\swiftTwoLSe$~L/100\,km, worth \rupee$\swiftTwoRs\pm\swiftTwoRsSe$
@@ -615,7 +646,7 @@ at \spOptCity, \spOptSwift{} and \spOptNexon\,mm. Above
 \begin{table}[htbp]
 \centering\small
 \caption{Pareto tiers for the Maruti Suzuki Swift on the WLTC, for
-15{,}000\,km per year at \rupee103 per litre. $\Delta F$ is in L/100\,km,
+\annualKm\,km per year at \rupee\petrolInr{} per litre. $\Delta F$ is in L/100\,km,
 the annual saving and the parts cost in rupees, and the payback in years.
 Uncertainties are $1\sigma$ from \cref{sec:uncertainty}. Parts cost is a market
 range for do-it-yourself fitting. The payback range pairs the lowest cost with the upper end of the
@@ -779,7 +810,7 @@ Clean SUV silhouettes reported confident & \auditSuvConf & 4/4\\
 The LOO error of the section model, $\rmsLoo\pm\rmsLooSe\%$, is not smaller than
 that of predicting the mean $\cd$ of the other cars,
 $\rmsMeanOthers\pm\rmsMeanOthersSe\%$. Three properties of the problem account
-for this. First, the published $\cd$ values span only \refMin{} to \refMax.
+for this. First, the reported $\cd$ values span only \refMin{} to \refMax.
 Their standard deviation is \refSdPct\% of their mean, which sets the error of
 the baseline that predicts the mean of the other cars, and the in-sample error
 of the section model (\rmsIn\%) is of the same size. Second, five
@@ -793,13 +824,31 @@ per-class terms. The
 hatchbacks are over-predicted, and the budget does not identify which
 component carries the excess.
 
-The section model is therefore not an absolute-$\cd$ predictor, and we do not
-use it as one. Its role in the tool is to bound the modification models. A
-part's reduction is a fraction of a named component, and the component's size
-scales with the car's dimensions. The part effects are thus constrained by the
-budget and by published ranges, but they have not been measured on these cars.
-Their validation requires measurement of the kind described in
-\cref{sec:measurement}.
+This is the case anticipated in \cref{sec:intro}. The LOO result does not
+test the part estimates, which rest on the size of single components. Those
+components can be compared with wind-tunnel measurements
+(\cref{sec:underbody}), and the part effects can be measured on the car
+(\cref{sec:measurement}).
+
+\subsection{Underbody component against wind-tunnel measurements}\label{sec:underbody}
+
+\Citet{desouza2019} measured the underbody of production cars in a 9\,m wind
+tunnel with a rolling road, and treat drag changes of 0.5\% or more as
+significant. On a mid-size crossover, removing the manufacturer's underbody
+panels increased the drag area by 2.5\%, and custom smooth panels reduced it
+by 3.2\%. On a compact sedan the two changes were 2.1\% and 1.6\%. The sums,
+5.7\% and 3.7\% of the drag area, approximate the change from a bare underbody
+to a smoothed one on the two cars. The section model assigns the underbody
+component \underPctMin--\underPctMax\% of $\cd$ across the reference set, and a
+full underbody panel removes \panelPctMin--\panelPctMax\% of $\cd$
+(\panelPctSwift\% for the Swift). On every reference car the modelled effect
+exceeds both measured sums. The roughness multiplier $K_R$,
+which sets the size of the underbody component, is one of the five fitted
+constants (\cref{sec:budget}), and the comparison indicates that its fitted
+value may overstate the component. The measurements are on North American-market
+cars that carry partial manufacturer panels, and the reference cars' baseline
+underbody coverage is not known. The comparison is therefore a check of
+magnitude, not a validation.
 
 \subsection{Discretisation and the corner singularity}
 
@@ -841,7 +890,9 @@ Two further inputs scale every saving and are not inside the reported
 uncertainty. \Cref{eq:fuel} is proportional to $1/\eta$, so marginal
 efficiencies of 0.30 and 0.40, instead of 0.35, change every petrol saving by
 $+16.7\%$ and $-12.5\%$. The annual distance and fuel price scale the rupee
-values linearly.
+values linearly. The annual distance carries a survey standard error of
+435\,km (3.6\%) \citep{goel2016}, and the petrol price at Kolkata on the same
+date, \rupee113.51, is 11.2\% above that at Delhi \citep{ppac2026}.
 
 \subsection{Feasibility of a measured validation}\label{sec:measurement}
 
@@ -880,10 +931,17 @@ randomised invariant testing is provided as a separate script.
 \item The section model's error is \errCreta\% for the Creta and
 \errSuvMeanEst\% on average for the four SUVs. Plan-view drag is represented
 only by fixed per-class terms.
+\item The six reported $\cd$ values to which the five constants are fitted
+have no located manufacturer source (\cref{sec:reference}).
 \item With all six parts at their largest settings, \fzOverInPct\% of plausible
-geometries exceed a 26\% reduction, above the range of complete production
-aerodynamic packages \tbd{cite}. The recommended tiers are not affected in the
-reference set (\cref{tab:fleet}), but a custom geometry can be.
+geometries exceed a 26\% reduction. A review of fuel-economy technologies
+judged a fleet-average reduction of 10--20\% in aerodynamic drag attainable
+for light-duty vehicles \citep{nrc2015}. The recommended tiers are not
+affected in the reference set (\cref{tab:fleet}), but a custom geometry can
+be.
+\item The underbody panel's modelled effect exceeds the change from a bare to a
+smoothed underbody measured in a wind tunnel on two production cars
+(\cref{sec:underbody}).
 \item The base-pressure law reaches its clip limit on \fzClipInPct\% of
 plausible geometries, where it no longer responds to shape.
 \item The spoiler saturation $R_{\max}$ and the modification constants are
@@ -908,8 +966,8 @@ A budget-constrained source-panel model can bound the drag reduction of each
 bolt-on part on a specific car and carry that bound, with its uncertainty, to
 fuel and cost. It cannot predict the absolute drag coefficient more accurately
 than a class average. Its LOO error of $\rmsLoo\pm\rmsLooSe\%$ over \nMeas{}
-cars does not improve on the $\rmsMeanOthers\pm\rmsMeanOthersSe\%$ of that
-baseline. For the Swift, the two parts that require no registration change
+cars does not improve on the $\rmsClassOthers\pm\rmsClassOthersSe\%$ of
+predicting the mean of the other cars of the same body class. For the Swift, the two parts that require no registration change
 are predicted to reduce $\cd$ by $\swiftTwodCd\pm\swiftTwodCdSe$, and a 10\,Hz
 coastdown in calm air can resolve a change of $\resTenCalm\pm\resSeTenCalm\%$
 of $\cdA$ with 8 run-pairs. The next step is to measure $\cdA$ on the reference

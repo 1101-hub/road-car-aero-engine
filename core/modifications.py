@@ -53,13 +53,14 @@ from core.panel_solver import (solve_car, INDIAN_CARS, K_ROUGH, K_3D,
 # ════════════════════════════════════════════════════════════════
 
 CD_PRODUCTION_RECORD = 0.20
-"""The lowest drag coefficient of any car ever mass-produced (Mercedes EQS,
-Lucid Air are ~0.20). A purpose-built EV designed in a wind tunnel from a blank
-sheet.
+"""The drag coefficient Mercedes-Benz publishes for the EQS (0.20), a
+series-production saloon shaped for low drag from the outset. It is not the
+record: a few cars publish lower values (the low-volume VW XL1 and GM EV1, and
+some recent electric saloons, between about 0.18 and 0.20).
 
 This is a HARD SANITY FLOOR, not a physics term. A handful of bolt-on parts on a
-mainstream Indian hatchback or SUV cannot make it slipperier than the most
-aerodynamic production car in the world — if the model ever claims that, the
+mainstream Indian hatchback or SUV cannot make it slipperier than a car designed
+from a blank sheet for low drag — if the model ever claims that, the
 model is broken, and every number it prints becomes worthless. The original
 solver did exactly this before the rewrite: a stall-limit sign error let it push
 a Maruti Swift to Cd 0.166, below the Mercedes EQXX prototype (0.17), with

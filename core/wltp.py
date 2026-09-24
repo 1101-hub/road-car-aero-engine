@@ -586,21 +586,23 @@ class SavingsResult:
     delta_Cd:           float
     delta_L_per_100km:  float    # fuel saved per 100 km
     delta_pct:          float    # % fuel reduction (aero component)
-    annual_fuel_L:      float    # fuel saved per year (15,000 km)
+    annual_fuel_L:      float    # fuel saved per year (ANNUAL_KM)
     annual_cost_INR:    float    # money saved per year (petrol price India)
     lifetime_CO2_kg:    float    # CO₂ avoided over car lifetime
     lifetime_CO2_t:     float    # same in tonnes
 
 
-# Average petrol price in India 2024 (₹/litre) — Indian Oil Corp bulletin
-PETROL_PRICE_INR = 103.0
-# Diesel sells ~₹13/litre below petrol in Indian metros (IOCL 2024 retail
-# prices, ~₹88-90). An earlier version priced the diesel Scorpio-N's savings at
-# the petrol rate. Approximate — check your local pump.
-FUEL_PRICE_INR = {"petrol": PETROL_PRICE_INR, "diesel": 90.0,
+# Retail selling prices at Delhi on 24 September 2026 (₹/litre), from the
+# Petroleum Planning & Analysis Cell daily metro-price table (IOC prices,
+# PP_9_a_DailyPriceMSHSD_Metro_24.09.2026.pdf). Other cities differ by up to
+# about ₹11 for petrol; the web page lets the user enter their own price.
+PETROL_PRICE_INR = 102.12
+FUEL_PRICE_INR = {"petrol": PETROL_PRICE_INR, "diesel": 95.20,
                   "hybrid": PETROL_PRICE_INR}
-# Average annual mileage India — Ministry of Road Transport survey 2023
-ANNUAL_KM = 15000
+# Mean annual distance of cars in Delhi, 12,200 +/- 435 km (fuel-station survey
+# of 2,220 cars in 2012; Goel et al., Transp. Res. D 44 (2016) 254-265,
+# doi:10.1016/j.trd.2015.05.006, Table 6). No national survey exists.
+ANNUAL_KM = 12200
 # Average car lifetime — SIAM (Society of Indian Automobile Manufacturers)
 CAR_LIFETIME_YR = 12
 
@@ -613,8 +615,8 @@ def compute_savings(car_key: str,
     Compute fuel savings from reducing Cd_baseline → Cd_modified.
 
     All figures are for Indian driving conditions:
-        Annual km   : 15,000 km (MoRTH survey 2023)
-        Fuel price  : ₹103/litre petrol, ₹90/litre diesel (IOCL, 2024)
+        Annual km   : 12,200 km (Delhi survey, Goel et al. 2016)
+        Fuel price  : ₹102.12/litre petrol, ₹95.20/litre diesel (Delhi, PPAC, 24 Sep 2026)
         Lifetime    : 12 years (SIAM average)
     """
     car_info  = INDIAN_CARS[car_key]

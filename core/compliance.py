@@ -135,13 +135,20 @@ MOD_LEGALITY = {
 # ════════════════════════════════════════════════════════════════
 
 SPEED_BREAKER = Citation(
-    text=("Round-topped hump, 3.7 m chord and 0.10 m height. This is the standard "
-          "Indian speed-breaker geometry; real ones are frequently worse."),
-    source="IRC:99 (Indian Roads Congress), speed-breaker guidelines",
-    status=VerificationStatus.NEEDS_VERIFICATION,
+    text=("Circular hump, 3.0 m chord and 0.10 m height: the sharpest design in "
+          "IRC:99-2018 Table 3.1 (20 km/h design speed, radius 11 m). Real humps "
+          "are frequently built sharper than any tabulated design."),
+    source=("IRC:99-2018, Guidelines for Traffic Calming Measures in Urban and "
+            "Rural Areas (First Revision), Indian Roads Congress, clause 3.1.1.1, "
+            "Table 3.1"),
+    status=VerificationStatus.VERIFIED,
 )
 
-HUMP_CHORD_M = 3.7
+# The 1988 edition of IRC:99 specified a single 3.7 m x 0.10 m hump (R = 17.2 m).
+# The 2018 revision tabulates one chord per design speed, from 3.0 m at 20 km/h
+# to 9.5 m at 50 km/h, all 0.10 m high. The sharpest is the worst case for
+# grounding, so it is the one checked.
+HUMP_CHORD_M = 3.0
 HUMP_HEIGHT_M = 0.10
 
 # Safety margin on every computed clearance: real humps are built to no standard
@@ -155,7 +162,7 @@ judgement, not a statute."""
 
 def hump_radius_m() -> float:
     """
-    Radius of the circular arc that a standard speed breaker approximates.
+    Radius of the circular arc of the speed breaker (IRC:99-2018 table: 11 m).
 
     For a circular segment of chord c and height h:
         R = c^2 / (8h) + h/2
@@ -360,7 +367,7 @@ def print_compliance(rep: ComplianceReport):
 
     if rep.belly_required_mm:
         ok = "OK" if rep.belly_actual_mm >= rep.belly_required_mm else "TIGHT"
-        print(f"\n  Speed breaker (IRC:99, 3.7m x 0.10m hump):")
+        print(f"\n  Speed breaker (IRC:99-2018, 3.0m x 0.10m hump):")
         print(f"    Ramp face angle        : {rep.ramp_angle_deg:.1f} deg")
         print(f"    Belly clearance needed : {rep.belly_required_mm:.0f} mm  "
               f"(incl. {CLEARANCE_MARGIN_MM:.0f}mm margin)")
