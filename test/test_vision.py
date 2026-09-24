@@ -222,7 +222,8 @@ def test_landmark_path_survives_camera_roll(roll_deg):
 def test_shadow_fused_mask_is_not_reported_as_confident():
     """A ground shadow fused under the car hides the wheels and the floor. The
     extractor cannot recover from that (segmentation is out of scope) — but it
-    must SAY so: it used to return Cd 0.047 for a Dzire flagged confident."""
+    must SAY so: it used to return an estimate flagged confident with no
+    wheels found (paper/audit/prefix_results.txt)."""
     for key in ("maruti_dzire", "maruti_swift"):
         mask, truth = synthesize_side_view(key)
         rows = np.where(mask.any(axis=1))[0]

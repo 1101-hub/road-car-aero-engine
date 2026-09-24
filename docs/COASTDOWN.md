@@ -77,14 +77,13 @@ run-pairs (16 runs) before and 8 after:
 
 | Logger and conditions | Smallest detectable change |
 |---|---|
-| 1 Hz phone GPS, calm | ~11% of CdA |
-| **10 Hz GPS, calm** | **~4% of CdA** |
-| 10 Hz GPS, 0.5 m/s gusts | ~12% |
-| 10 Hz GPS, 1 m/s gusts | ~24% |
+| 1 Hz phone GPS, calm | 10.4 ± 1.1% of CdA |
+| **10 Hz GPS, calm** | **3.8 ± 0.4% of CdA** |
+| 10 Hz GPS, 0.5 m/s gusts | 12.4 ± 1.2% |
+| 10 Hz GPS, 1 m/s gusts | 23.7 ± 2.4% |
 
-**Wheel covers alone (~3% of CdA on a Swift) are below that floor.** A
-before/after test of them alone will not resolve anything, however carefully it
-is done. Test the two parts that need no RTO approval together instead:
+**Wheel covers alone (3.2% of CdA on a Swift) sit below that floor.** Even a
+careful before/after test of them alone is likely to come back inconclusive. Test the two parts that need no RTO approval together instead:
 
 1. Baseline: 8 run-pairs on a still morning with a 10 Hz logger, CdA₁.
 2. Fit **wheel covers + an underbody panel** (the two modifications that need no

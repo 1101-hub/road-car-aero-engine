@@ -124,7 +124,7 @@ def test_mass_scales_forces_linearly():
 
 def test_ten_hz_log_is_unbiased():
     """The derivative window used to be 4 SAMPLES; at 10 Hz that is +/-0.4 s
-    and CdA came out +14% biased. It is now 4 seconds at any logging rate."""
+    and CdA came out ~12% biased. It is now 4 seconds at any logging rate."""
     from core.coastdown import air_density  # noqa: F401  (import check)
     ests = [fit_coastdown([synthesize_run(CdA_m2=TRUE_CDA, mass_kg=MASS, hz=10.0,
                                           seed=s),

@@ -24,7 +24,7 @@ validated against ground truth for free: render each of the ten known cars, run
 the extractor, and check it recovers the geometry the solver started from. That
 closed-loop check (test_vision.py) is the same honesty pattern as the analytic
 sphere and the synthetic coastdown. Measured across all ten cars it recovers Cd
-to a mean of 3.4% (max 7.3%) — smaller than the drag model's own validation
+to a mean of 3.2% (max 6.8%) — smaller than the drag model's own validation
 error. It is a SELF-CONSISTENCY check: the silhouette is rendered from the
 solver's own geometry, so it proves the inverse, not robustness to photos.
 
@@ -87,7 +87,7 @@ these factors the closed-loop recovery tightens to a few percent."""
 
 VISION_CD_UNCERTAINTY = 0.06
 """Relative 1-sigma uncertainty the vision step adds to a recovered Cd. The
-closed-loop recovery on clean rendered silhouettes is 3.4% mean / 7.3% max; 6%
+closed-loop recovery on clean rendered silhouettes is 3.2% mean / 6.8% max; 6%
 is a round figure for that plus the extra scatter of a real photo — itself an
 assumption, since no real photographs have been measured.
 Combined in quadrature with the drag model's own error downstream."""
@@ -295,7 +295,7 @@ def extract_shape(mask: np.ndarray) -> ShapeEstimate:
     # two wheels on the ground, a tail, and daylight under the floor. The check
     # used to stop at the roof and the two rakes — and a mask with a ground
     # shadow fused under it (no wheels found, "tail" 2% of the height, zero
-    # clearance) sailed through as confident, returning Cd 0.047 for a Dzire.
+    # clearance) sailed through as confident (paper/audit/prefix_results.txt).
     # (roof_end may reach the very tail: an SUV's tailgate is near-vertical, and
     # an earlier "< 0.99" bound flagged every clean SUV as not car-shaped.)
     confident = (0.25 < roof_start_n < roof_end_n <= 1.0

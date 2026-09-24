@@ -538,12 +538,19 @@ def find_separation(Cp: np.ndarray, pg: dict, meta: dict,
                 * (1e-6 * Re_L) ** -0.1)
 
     hit = np.where(crit >= STRATFORD_S)[0]
-    sep_g = peak_g + int(hit[0]) if len(hit) else forced_g
-    sep_g = min(sep_g, n_grid - 1)
-
-    # Map the grid answer back to the nearest panel.
-    sep = int(np.argmin(np.abs(s_panel - s_grid[sep_g])))
     peak = int(np.argmin(np.abs(s_panel - s_grid[peak_g])))
+    if len(hit):
+        # Map the grid answer back to the nearest panel.
+        sep_g = min(peak_g + int(hit[0]), n_grid - 1)
+        sep = int(np.argmin(np.abs(s_panel - s_grid[sep_g])))
+    else:
+        # Forced separation is placed on the PANELS, at the first one past
+        # X_TAIL. Routing it through the 400-point grid snapped it in steps of
+        # ~0.003 in x, in exactly the region where Cp changes steeply ahead of
+        # the base corner: a single snap moved the Swift's Cd by 2.4% between
+        # 2400 and 2700 panels.
+        past = np.where(x_panel >= X_TAIL)[0]
+        sep = int(past[0]) if past.size else n_up - 1
     return min(max(sep, 1), n_up - 1), peak
 
 

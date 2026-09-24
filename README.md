@@ -106,11 +106,11 @@ This is SAE J2263, the same road-load procedure behind the official WLTP figures
 
 Measure before and after fitting a part and the difference is its real effect. Know the resolution first, though. A Monte Carlo study of the fitter gives the smallest change detectable at 2σ with 80% probability, using 8 run-pairs each side:
 
-- **~4% of CdA** with a 10 Hz GPS logger on a calm day,
-- ~11% with a 1 Hz phone,
+- **3.8 ± 0.4% of CdA** with a 10 Hz GPS logger on a calm day,
+- 10.4 ± 1.1% with a 1 Hz phone,
 - 12–24% in gusty air.
 
-Wheel covers alone (~3%) are below that floor. Covers plus the underbody panel (~10%) are not. Protocol and safety notes: [docs/COASTDOWN.md](docs/COASTDOWN.md).
+Wheel covers alone (3.2% on a Swift) sit below that floor. Covers plus the underbody panel (10.6%) are clearly resolvable. Protocol and safety notes: [docs/COASTDOWN.md](docs/COASTDOWN.md).
 
 ---
 
@@ -124,7 +124,7 @@ Why this works when "reconstruct a car from a photo" is normally a hard, model-h
 
 ```
 python -m core.vision
-  Cd recovered to mean 3.4%, max 7.3% across 10 cars   (body type: 10/10 correct)
+  Cd recovered to mean 3.2%, max 6.8% across 10 cars   (body type: 10/10 correct)
 ```
 
 Read that for what it is: a **self-consistency** check. The silhouette is rendered from the solver's own geometry, so it proves the inverse is right, not that it copes with real photographs. Stress-testing it with photo-like defects:
@@ -156,7 +156,7 @@ The **[recommender](web/recommend.html)** is the owner-facing side: pick a car, 
 | Car | Predicted Cd | Published Cd | Error |
 |---|---|---|---|
 | Maruti Suzuki Swift (2024) | 0.333 | 0.320 | +4.0% |
-| Hyundai i20 (2023) | 0.332 | 0.300 | +10.7% |
+| Hyundai i20 (2023) | 0.327 | 0.300 | +9.0% |
 | Tata Altroz (2023) | 0.329 | 0.310 | +6.2% |
 | Honda City (2023) | 0.266 | 0.280 | −5.0% |
 | Maruti Suzuki Dzire (2024) | 0.284 | 0.300 | −5.5% |
@@ -164,9 +164,9 @@ The **[recommender](web/recommend.html)** is the owner-facing side: pick a car, 
 | *Tata Nexon (2023)* | *0.297* | *0.35 (est.)* | *−15.1%* |
 | *Mahindra Scorpio-N (2023)* | *0.297* | *0.42 (est.)* | *−29.4%* |
 
-**RMS error 9.2% over the six cars with a published Cd, max 17.0% (Creta).** Italic rows are shown but not counted, because their reference Cd is an estimate, and a model cannot be validated against a guess. (An earlier version of this table counted the Nexon.)
+**RMS error 9.0% over the six cars with a published Cd, max 17.0% (Creta).** Italic rows are shown but not counted, because their reference Cd is an estimate, and a model cannot be validated against a guess. (An earlier version of this table counted the Nexon.)
 
-**What that accuracy is and isn't worth.** Five numbers are fitted to those six cars: `K_3D` (3-D relief), the three base-pressure coefficients, and `K_ROUGH` (underbody roughness). Each is physically bounded and documented at its definition, but six cars cannot pin down five constants. Two of them are nearly unidentifiable (Jacobian condition number ~500). Under leave-one-out cross-validation, the error is 13.3%. Simply predicting the mean published Cd of the other cars scores 9.1%.
+**What that accuracy is and isn't worth.** Five numbers are fitted to those six cars: `K_3D` (3-D relief), the three base-pressure coefficients, and `K_ROUGH` (underbody roughness). Each is physically bounded and documented at its definition, but six cars cannot pin down five constants. Two of them are nearly unidentifiable (Jacobian condition number 478). Under leave-one-out cross-validation, the error is 13.1 ± 4.2%. Simply predicting the mean published Cd of the other cars scores 9.1 ± 2.5% (bootstrap standard errors).
 
 So **do not read this model as an absolute-Cd predictor.** Its job is the *drag budget*: which component a part can draw from, and how much that component holds. The validation that matters for a part's saving is its measured effect, which is what the coastdown kit is for.
 

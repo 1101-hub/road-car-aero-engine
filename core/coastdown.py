@@ -30,12 +30,12 @@ it either confirms this tool's prediction or corrects it.
 
 Know the resolution before you start (Monte Carlo on this fitter; smallest
 change detected at 2 sigma with 80% probability, 8 run-pairs each side):
-    1 Hz phone GPS, calm day          ~11% of CdA
+    1 Hz phone GPS, calm day          ~10% of CdA
     10 Hz GPS logger, calm day         ~4% of CdA
     any logger, 0.5-1 m/s gusts       12-24% of CdA
-Wheel covers alone (~3%) sit BELOW that floor: a before/after test of them
-will not resolve anything. Test the covers + underbody panel set (~10%) with a
-10 Hz logger on a still morning instead.
+Wheel covers alone (~3%) sit below that floor: a before/after test of them
+alone is likely to be inconclusive. Test the covers + underbody panel
+set (~10%) with a 10 Hz logger on a still morning instead.
 
 Protocol: see docs/COASTDOWN.md. Short version — flat straight road, no wind,
 no traffic, warm tyres, coast from ~90 km/h to ~20 km/h in neutral, log speed
@@ -59,7 +59,7 @@ SMOOTH_HALF_WINDOW_S = 4.0
 """Half-width, in SECONDS, of the moving least-squares window used to take
 dv/dt from GPS speed. It used to be 4 SAMPLES: right at 1 Hz, but at 10 Hz - what
 many phone GPS apps log - the window shrank to +/-0.4 s, the derivative noise
-exploded, and the fitted CdA came out biased +14%. Held in seconds, 10 Hz data
+exploded, and the fitted CdA came out biased +12% (paper/audit). Held in seconds, 10 Hz data
 is unbiased and five times less scattered than 1 Hz."""
 
 
