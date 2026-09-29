@@ -832,21 +832,29 @@ components can be compared with wind-tunnel measurements
 
 \subsection{Underbody component against wind-tunnel measurements}\label{sec:underbody}
 
-\Citet{desouza2019} measured the underbody of production cars in a 9\,m wind
-tunnel with a rolling road, and treat drag changes of 0.5\% or more as
-significant. On a mid-size crossover, removing the manufacturer's underbody
-panels increased the drag area by 2.5\%, and custom smooth panels reduced it
-by 3.2\%. On a compact sedan the two changes were 2.1\% and 1.6\%. The sums,
+Three wind-tunnel measurements bound the effect of smoothing a car's
+underbody. \Citet{desouza2019} tested production cars in a 9\,m wind tunnel
+with a rolling road, and treat drag changes of 0.5\% or more as significant.
+On a mid-size crossover, removing the manufacturer's underbody panels
+increased the drag area by 2.5\%, and custom smooth panels reduced it by
+3.2\%. On a compact sedan the two changes were 2.1\% and 1.6\%. The sums,
 5.7\% and 3.7\% of the drag area, approximate the change from a bare underbody
-to a smoothed one on the two cars. The section model assigns the underbody
-component \underPctMin--\underPctMax\% of $\cd$ across the reference set, and a
-full underbody panel removes \panelPctMin--\panelPctMax\% of $\cd$
-(\panelPctSwift\% for the Swift). On every reference car the modelled effect
-exceeds both measured sums. The roughness multiplier $K_R$,
-which sets the size of the underbody component, is one of the five fitted
-constants (\cref{sec:budget}), and the comparison indicates that its fitted
-value may overstate the component. The measurements are on North American-market
-cars that carry partial manufacturer panels, and the reference cars' baseline
+to a smoothed one on the two cars. On a 40\%-scale model of the DrivAer
+fastback, a generic car with a fully detailed underbody, $\cd$ was 0.275 with
+the detailed underbody and 0.243 with a smooth one \citep{heft2012,elrefaie2024},
+a reduction of 11.6\%. The measured effect of smoothing therefore spans
+3.7--11.6\% of the drag area across the three cars, a factor of three. The
+cars differ in how much of the underbody was exposed before smoothing: the two
+production cars carried partial manufacturer panels, and the DrivAer model
+none.
+
+The section model assigns the underbody component
+\underPctMin--\underPctMax\% of $\cd$ across the reference set, and a full
+underbody panel removes \panelPctMin--\panelPctMax\% of $\cd$
+(\panelPctSwift\% for the Swift). These values lie within the measured span.
+The roughness multiplier $K_R$, which sets the size of the underbody
+component, is one of the five fitted constants (\cref{sec:budget}). The
+measurements do not test its value for the reference cars, whose baseline
 underbody coverage is not known. The comparison is therefore a check of
 magnitude, not a validation.
 
@@ -939,9 +947,9 @@ judged a fleet-average reduction of 10--20\% in aerodynamic drag attainable
 for light-duty vehicles \citep{nrc2015}. The recommended tiers are not
 affected in the reference set (\cref{tab:fleet}), but a custom geometry can
 be.
-\item The underbody panel's modelled effect exceeds the change from a bare to a
-smoothed underbody measured in a wind tunnel on two production cars
-(\cref{sec:underbody}).
+\item The underbody panel's modelled effect is checked only for magnitude,
+against three wind-tunnel measurements that differ from one another by a
+factor of three (\cref{sec:underbody}).
 \item The base-pressure law reaches its clip limit on \fzClipInPct\% of
 plausible geometries, where it no longer responds to shape.
 \item The spoiler saturation $R_{\max}$ and the modification constants are
