@@ -1,0 +1,55 @@
+{
+ "run": 76,
+ "cd_cfd": 0.255197,
+ "cd_model": 0.2500756804389177,
+ "A": 2.054,
+ "L": 4.836291313171387,
+ "H": 1.3459439277648926,
+ "W": 1.8221019506454468,
+ "plan_taper_measured": 0.7212977409362793,
+ "z_ground": -0.3196440041065216,
+ "silhouette": {
+  "height_to_length": 0.278125,
+  "roof_start": 0.465625,
+  "roof_end": 0.725,
+  "windshield_angle_deg": 35.970308809227305,
+  "rear_window_angle_deg": 15.618093444764924,
+  "trunk_height_norm": 0.7235955056179775,
+  "underbody_clearance_norm": 0.09438202247191012,
+  "wheelbase_norm": 0.6,
+  "n_wheels": 2
+ },
+ "photo_reader": {
+  "height_to_length": 0.278125,
+  "windshield_angle_deg": 23.71456035373762,
+  "rear_window_angle_deg": 29.75189252788044,
+  "trunk_height_norm": 0.4348314606741573,
+  "underbody_clearance_norm": 0.09438202247191012,
+  "wheelbase_norm": 0.6,
+  "archetype": "sedan",
+  "confident": false,
+  "notes": [
+   "silhouette did not look car-shaped (a shadow or the ground in the mask?); check the mask before trusting the result"
+  ]
+ },
+ "budget": {
+  "Cd_pressure": 0.12312247551024956,
+  "Cd_friction": 0.024159993213402117,
+  "Cd_underbody": 0.039123692330464394,
+  "Cd_wheels": 0.057669519384801644,
+  "Cd_cooling": 0.0,
+  "Cd_mirrors": 0.006
+ },
+ "Cpb": -0.40024647795124035,
+ "sep_x": 0.7275868214972844,
+ "feat": {
+  "a": -0.012746527112248975,
+  "b": 0.24076565356467167,
+  "g": 3.346411076817423,
+  "x": 0.621019561786422,
+  "y": 0.5914894156258955,
+  "u": 0.01150696833248953,
+  "rest": 0.08782951259820376
+ },
+ "seconds": 9.4
+}
