@@ -1,0 +1,36 @@
+{
+ "source": "KSRTC (Karnataka State Road Transport Corporation), Annual Administration Report 2024-25, Planning & Statistical Department. https://ksrtc.karnataka.gov.in/61/annual-administrative-report/en",
+ "note": "Transcribed by hand from the scanned report. Page numbers are the report's printed page numbers.",
+ "fleet_31_03_2025": {"value": 8918, "page": 4, "table": "Progress at a glance, 2.1"},
+ "effective_km_lakh_2024_25": {"value": 10513.12, "page": 4, "table": "Progress at a glance, 4.2"},
+ "kmpl_diesel": {
+  "page": 120, "table": "Appendix 6, Performance of fuel and tyres",
+  "2024_25": {"overall": 4.69, "Bangalore (C)": 4.27, "Ramanagar": 4.68, "Mysore (R)": 4.58,
+              "MCTD": 4.22, "Mandya": 4.69, "Tumkur": 5.07},
+  "2023_24": {"overall": 4.74, "Bangalore (C)": 4.27, "Ramanagar": 4.78, "Mysore (R)": 4.60,
+              "MCTD": 4.26, "Mandya": 4.85, "Tumkur": 5.16},
+  "footnote": "Mysore Division was bifurcated into Mysore Urban and Mysore Rural Divisions with effect from 01-01-2024. MCTD is the Mysore city transport division."
+ },
+ "vehicle_utilisation_km_per_day_2024_25": {
+  "page": 117, "table": "Appendix 3",
+  "overall": {"on_road_vehicles": 363, "on_vehicles_held": 325},
+  "Mysore (R)": {"on_road_vehicles": 398, "on_vehicles_held": 355}
+ },
+ "fleet_by_type_2024_25": {
+  "page": 117, "table": "Appendix 3",
+  "overall": {"Leyland mofussil": 4359, "Leyland semi low floor": 137, "Leyland midi": 133,
+              "Tata mofussil": 2433, "Tata midi": 63, "Volvo": 26, "Volvo multi-axle": 315,
+              "Corona AC sleeper/seater": 23, "M-Benz": 8, "M-Benz multi-axle": 10,
+              "Scania": 73, "Eicher": 1290, "Private": 48, "total": 8918},
+  "Mysore (R)": {"Leyland mofussil": 342, "Leyland semi low floor": 1, "Tata mofussil": 214,
+                 "Volvo": 8, "Volvo multi-axle": 49, "Scania": 14, "Eicher": 115,
+                 "Private": 14, "total": 757},
+  "average_seating_capacity": {"overall": 50.3, "Mysore (R)": 51.2},
+  "average_age_years": {"overall": 8.57, "Mysore (R)": 8.80}
+ },
+ "new_bus_bodies_2024_25": {
+  "page": 121, "table": "Appendix 7, Production - Regional Workshops",
+  "express_ordinary_city": 658, "premium": 48, "total": 698,
+  "footnote": "Fully built buses by private/outside agencies."
+ }
+}
