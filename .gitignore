@@ -24,3 +24,5 @@ neural-aero/
 # OS
 .DS_Store
 Thumbs.db
+# Downloaded source documents and datasets (large, not committed)
+sources/
