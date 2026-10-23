@@ -112,7 +112,7 @@ solid body
   endloop
  endfacet
 endsolid body
-solid wheels
+solid wheel_front
  facet normal 9.987955e-01 0.000000e+00 4.906767e-02
   outer loop
    vertex 1.350000e+00 7.660000e-01 3.450000e-01
@@ -1905,6 +1905,8 @@ solid wheels
    vertex 1.350000e+00 7.660000e-01 3.450000e-01
   endloop
  endfacet
+endsolid wheel_front
+solid wheel_rear
  facet normal 9.987955e-01 0.000000e+00 4.906767e-02
   outer loop
    vertex 4.350000e+00 7.660000e-01 3.450000e-01
@@ -3697,4 +3699,4 @@ solid wheels
    vertex 4.350000e+00 7.660000e-01 3.450000e-01
   endloop
  endfacet
-endsolid wheels
+endsolid wheel_rear

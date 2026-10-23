@@ -123,15 +123,14 @@ def volume(P):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    wheels = []
-    for xc in WHEEL_X:
-        wheels += [tuple(map(tuple, t)) for t in orient_outward(wheel(xc, WHEEL_Y_OUT))]
-    wheels = np.array(wheels)
+    # One solid per wheel, so each can be given its own axis of rotation.
+    wheels = {name: orient_outward(wheel(xc, WHEEL_Y_OUT))
+              for name, xc in zip(("wheel_front", "wheel_rear"), WHEEL_X)}
     for tag, r in (("A_square", 0.0), ("B_rounded", R_B)):
         body = orient_outward(extrude(plan_outline(r), Z_FLOOR, Z_FLOOR + H_BOX))
-        write_stl(os.path.join(OUT, f"van_{tag}.stl"), {"body": body, "wheels": wheels})
+        write_stl(os.path.join(OUT, f"van_{tag}.stl"), {"body": body, **wheels})
         v_exact = (L * W / 2 - (4 - np.pi) * r ** 2 / 2) * H_BOX
-        print(f"van_{tag}: {len(body)} body + {len(wheels)} wheel triangles; "
+        print(f"van_{tag}: {len(body)} body triangles; "
               f"half-body volume {volume(body):.4f} m^3 (exact {v_exact:.4f})")
     print(f"Reference area (box cross-section, full model): {W * H_BOX:.4f} m^2 "
           f"(NASA: 35.3 ft^2 = {35.3 * 0.09290304:.4f} m^2)")

@@ -26,3 +26,6 @@ neural-aero/
 Thumbs.db
 # Downloaded source documents and datasets (large, not committed)
 sources/
+
+# CFD run folders (meshes and fields; large)
+bus/cfd/runs/
