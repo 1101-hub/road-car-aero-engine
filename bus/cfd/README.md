@@ -35,6 +35,33 @@ exposed chassis raised its drag, and NASA itself attributes its high value of
 If the solver fails, it is not used for the bus. The report then states the
 failure and the drag reduction stays an assumed range.
 
+### Result: passed (24 October 2026)
+
+All six runs are steady k-omega SST simulations. Cd is the mean over the last
+500 iterations and the ± is its standard deviation over that window
+(`results_nasa_van.txt`).
+
+| Mesh | Cells (A) | Cd A (square) | Cd B (rounded) | Reduction |
+|---|---|---|---|---|
+| coarse, h0 = 0.80 m | 0.80M | 0.960 ± 0.011 | 0.576 ± 0.005 | 40.0% |
+| medium, h0 = 0.64 m | 1.37M | 0.981 ± 0.006 | 0.582 ± 0.006 | 40.6% |
+| fine, h0 = 0.50 m | 2.56M | 0.977 ± 0.004 | 0.574 ± 0.006 | 41.3% |
+| NASA (measured) | | 1.13 | 0.68 | 39.8% |
+
+- **Criterion 1** (reduction within 30-50%) passes on all three meshes.
+- **Criterion 2** passes: the reduction changes by 0.6 points between the medium and fine meshes.
+- **Grid convergence index** (Celik et al. 2008):
+  - apparent order 0.97;
+  - extrapolated reduction 43.5%;
+  - fine-mesh uncertainty ±2.8 points.
+
+  The reduction therefore drifts upward slowly with refinement. The computed value may overstate the measured one by 1.5-3.7 points.
+- **Absolute Cd** is 14-16% below NASA's on both configurations. This is consistent with the flat floor used in place of the carrier van's exposed chassis, which NASA blamed for its high Cd.
+
+The method is therefore used for the KSRTC bus. Each result is reported from
+the medium and fine meshes, with this ±2.8-point mesh uncertainty and the
+possible upward bias stated.
+
 ## Step 2: KSRTC bus
 
 Only after step 1 passes:
