@@ -1,0 +1,38 @@
+{
+ "scope": "KSRTC (Karnataka) intercity diesel buses only: Ashwamedha Classic and Karnataka Sarige. Electric, city and other operators' buses are excluded on purpose.",
+ "ashwamedha_classic": {
+  "chassis": {"value": "Ashok Leyland Viking (VK2010.9T6R), 210 in wheelbase, 147 kW",
+              "source": "https://coachbuildersindia.com/ksrtc-ahwamedha-classic-bus-route-fare-and-online-booking/"},
+  "body_builder": {"value": "KMS Coach Builders Pvt. Ltd.", "source": "same"},
+  "launched": {"value": "5 February 2024, 100 buses, BS-VI", "source": "https://en.wikipedia.org/wiki/Ashwamedha_Classic_Class"},
+  "wheelbase_m": {"value": 5.334, "source": "Ashok Leyland Viking specification (official): https://www.ashokleyland.com/in/buses/brands/viking/specification"},
+  "overall_length_m": {"value": 10.934, "source": "same (5334 mm wheelbase variant)"},
+  "front_overhang_m": {"value": 2.400, "source": "same"},
+  "rear_overhang_m": {"value": 3.200, "source": "derived: 10934 - 5334 - 2400 mm"},
+  "overall_width_m": {"value": 2.600, "source": "same"},
+  "overall_height_m": {"value": 3.420, "source": "coachbuildersindia comparison table"},
+  "interior_height_m": {"value": 2.12, "source": "same"},
+  "front_windscreen_in": {"value": [70, 97], "source": "same (height x width)"},
+  "rear_windscreen_in": {"value": [53, 75], "source": "same"},
+  "seats": {"value": "50 + 1 + 1, 3+2 layout", "source": "same"},
+  "tyre": {"value": "10 R 20 (Viking export listing); about 1.05 m diameter", "source": "https://www.ashokleyland.com/en/web/bangladesh/products/-/product/application/1406/Inter-city/Viking_180/Eagle_180HP (export market, to confirm for KSRTC)"},
+  "chassis_ground_clearance_m": {"value": 0.249, "source": "same export listing; minimum chassis clearance, not the body skirt height"},
+  "front_corner_radius_m": {"value": null, "estimate_from_photos": [0.10, 0.15], "status": "TO MEASURE (carpenter's-square method) or from the body drawing"},
+  "body_bottom_height_m": {"value": null, "status": "TO MEASURE: height of the body skirt above the road"},
+  "photos": "sources/ksrtc/photos/ (Wikimedia Commons), including one on the Bengaluru-Mysuru expressway"
+ },
+ "karnataka_sarige": {
+  "chassis": {"value": "Ashok Leyland, Tata or Eicher bi-axle suburban chassis", "source": "https://en.wikipedia.org/wiki/Karnataka_Sarige"},
+  "overall_height_m": {"value": 3.190, "source": "coachbuildersindia comparison table"},
+  "interior_height_m": {"value": 1.96, "source": "same"},
+  "front_windscreen_in": {"value": [46, 97], "source": "same"},
+  "rear_windscreen_in": {"value": [36, 47], "source": "same"},
+  "overall_width_m": {"value": 2.600, "source": "CMVR maximum; Viking specification"},
+  "tata_chassis_candidate": {"value": "Tata LPO 1618/57: wheelbase 5700 mm, overall length 10815 mm",
+                             "source": "search snippet of Tata's official page (the page currently redirects to a broken URL); KSRTC received a 224 in (5.69 m) Tata chassis in 2021 (thenewsminute.com)",
+                             "status": "TO CONFIRM"},
+  "leyland_chassis_candidate": {"value": "Viking 5334 or 5639 mm wheelbase (10934 / 11422 mm)", "source": "Ashok Leyland official", "status": "which variant is TO CONFIRM"},
+  "front_corner_radius_m": {"value": null, "estimate_from_photos": [0.10, 0.15], "status": "TO MEASURE"},
+  "body_bottom_height_m": {"value": null, "status": "TO MEASURE"}
+ }
+}
