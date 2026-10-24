@@ -1,0 +1,45 @@
+First estimate: front fairing on a KSRTC intercity bus, Mysuru-Bengaluru
+Monte Carlo, 200000 draws over the assumed ranges; median [5th-95th percentile]
+
+Diesel saved per bus per year      2545 L   [1939 - 3314]
+Rupees saved per bus per year    248139     [188833 - 323378]
+Share of the bus's diesel           9.0 %   [6.9 - 11.7]
+Per 100 buses, rupees per year    248.1 lakh
+
+Consistency check: aerodynamic drag at cruise as a share of the bus's
+average diesel use is 30% [23 - 39].
+It must stay below 100%; a high value means the cruise share, speed or
+drag inputs are too high for a division that averages 4.58 km/L.
+
+Which uncertain input matters most (rank correlation with litres saved):
+    cruise_kmh               0.74
+    cd_base                  0.50
+    eta_marginal             0.31
+    frontal_area_m2          0.23
+    route_km                 0.12
+    temp_c                   0.08
+    diesel_density_kg_per_L  0.08
+    expressway_km            0.07
+    altitude_m               0.04
+    diesel_rs_per_L          0.00
+
+Sourced inputs:
+    kmpl: 4.58 -- KSRTC Annual Administration Report 2024-25, Appendix 6 (p. 120)
+    km_per_day: 355 -- same report, Appendix 3 (p. 117): utilisation on vehicles held
+    mofussil_buses: 556 -- same report, Appendix 3: Leyland and Tata mofussil buses
+    ncv_diesel_MJ_per_kg: 43.0 -- IPCC 2006 Guidelines, Vol. 2, Table 1.2 (gas/diesel oil)
+    road_test_saving: 0.117 -- McDonald & Palmer 1980, SAE 801404 (abstract): 11.7% less fuel at a steady 55 mph with a front fairing
+    wind_tunnel_drag_cut: (0.17, 0.27) -- same paper: drag reduction on two coach models
+
+Assumed ranges (to be replaced by data):
+    frontal_area_m2: 7.0 to 8.0
+    cd_base: 0.6 to 0.8
+    drag_cut_fraction: 0.3 to 0.3
+    eta_marginal: 0.35 to 0.42
+    cruise_kmh: 65.0 to 80.0
+    expressway_km: 115.0 to 120.0
+    route_km: 140.0 to 150.0
+    diesel_density_kg_per_L: 0.82 to 0.86
+    temp_c: 20.0 to 35.0
+    altitude_m: 750.0 to 950.0
+    diesel_rs_per_L: 95.0 to 100.0

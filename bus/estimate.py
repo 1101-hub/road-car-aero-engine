@@ -65,6 +65,14 @@ ASSUMED = {                     # (low, high), uniform; replace with data
     "diesel_rs_per_L": (95.0, 100.0),     # Bengaluru retail, Oct 2026, trackers
 }
 
+import argparse                                                     # noqa: E402
+ap = argparse.ArgumentParser()
+ap.add_argument("--drag-cut", type=float, default=None,
+                help="fix the fractional drag reduction (scenario) instead of the assumed range")
+ARGS = ap.parse_args()
+if ARGS.drag_cut is not None:
+    ASSUMED["drag_cut_fraction"] = (ARGS.drag_cut, ARGS.drag_cut)
+
 N = 200_000
 rng = np.random.default_rng(2026)
 s = {k: rng.uniform(lo, hi, N) for k, (lo, hi) in ASSUMED.items()}
@@ -102,7 +110,8 @@ lines = [
     "Which uncertain input matters most (rank correlation with litres saved):",
 ]
 from scipy.stats import spearmanr                                   # noqa: E402
-rank = sorted(((abs(spearmanr(s[k], litres)[0]), k) for k in ASSUMED), reverse=True)
+rank = sorted(((abs(spearmanr(s[k], litres)[0]), k) for k in ASSUMED
+               if np.ptp(s[k]) > 0), reverse=True)        # skip inputs held fixed
 lines += [f"    {k:24s} {r:.2f}" for r, k in rank]
 lines += ["", "Sourced inputs:"]
 lines += [f"    {k}: {v_} -- {src}" for k, (v_, src) in SOURCED.items()]
@@ -112,5 +121,7 @@ lines += [f"    {k}: {lo} to {hi}" for k, (lo, hi) in ASSUMED.items()]
 out = "\n".join(lines)
 print(out)
 os.makedirs(os.path.join(HERE, "results"), exist_ok=True)
-with open(os.path.join(HERE, "results", "first_estimate.txt"), "w", encoding="utf-8") as fh:
+name = ("first_estimate.txt" if ARGS.drag_cut is None
+        else f"scenario_drag_cut_{round(ARGS.drag_cut * 100)}pct.txt")
+with open(os.path.join(HERE, "results", name), "w", encoding="utf-8") as fh:
     fh.write(out + "\n")
