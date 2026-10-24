@@ -29,3 +29,6 @@ sources/
 
 # CFD run folders (meshes and fields; large)
 bus/cfd/runs/
+
+# Local Claude session context (contains local paths)
+CLAUDE.md
