@@ -76,13 +76,17 @@ def extrude(outline, z0, z1):
 
 
 def wheel(xc, y_out, n=64):
-    """Closed cylinder, axis along y, standing on the road (z = 0 at the
-    bottom, 5 mm into the road so the contact is not a knife edge)."""
-    r = WHEEL_D / 2
+    """The van's wheel: see wheel_cylinder."""
+    return wheel_cylinder(xc, y_out - WHEEL_W, y_out, WHEEL_D / 2, n)
+
+
+def wheel_cylinder(xc, y0, y1, r, n=64):
+    """Closed cylinder, axis along y from y0 to y1, radius r, standing on the
+    road (its lowest point 5 mm into the road so the contact is not a knife
+    edge)."""
     zc = r - 0.005
     t = np.linspace(0, 2 * np.pi, n + 1)
     ring = np.c_[xc + r * np.cos(t), zc + r * np.sin(t)]
-    y0, y1 = y_out - WHEEL_W, y_out
     tris = []
     for i in range(n):
         (xa, za), (xb, zb) = ring[i], ring[i + 1]

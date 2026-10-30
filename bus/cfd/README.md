@@ -62,12 +62,24 @@ The method is therefore used for the KSRTC bus. Each result is reported from
 the medium and fine meshes, with this ±2.8-point mesh uncertainty and the
 possible upward bias stated.
 
-## Step 2: KSRTC bus
+## Step 2: KSRTC bus (Ashwamedha Classic)
 
-Only after step 1 passes:
-- build the Leyland and Tata mofussil body from measured dimensions and photographs;
-- compute Cd with the current front and with a fairing;
-- replace the assumed 8-20% drag cut in `../estimate.py` with the computed value and its mesh uncertainty.
+Step 1 passed, so the same solver set-up is used on the bus. The set-up files
+(`templates/fvSchemes`, `templates/fvSolution`) are byte-for-byte copies from
+the validated van cases. `bus_geometry.py` builds the body to the public
+dimensions (`../data/ksrtc_bus_geometry.json`), with the two vertical front
+corners and the roof-front edge rounded to a radius r. `make_bus_case.py`
+writes the case at 75 km/h.
+
+**Plan, fixed before any bus run (30 October 2026):**
+1. **Sweep:** r = 0, 0.15, 0.30 and 0.52 m (0.52 m is r/w = 0.2, NASA's rounding), body skirt 0.40 m above the road, coarse mesh (h0 = 0.80 m), 1500 iterations, Cd averaged over the last 500.
+2. **Result:** the drag cut from today's radius r1 to a fairing radius r2, (Cd(r1) - Cd(r2)) / Cd(r1).
+   - Today's radius is taken as 0.15 m (estimated from photos) until it is measured; the curve is then read at the measured value by linear interpolation between computed radii.
+3. **Uncertainty:** each cut carries the van's fine-mesh grid uncertainty of ±2.8 points.
+   - The method may overstate a cut by 1.5-3.7 points (step 1). On the van, the coarse mesh gave a cut 1.3 points below the fine one.
+4. **Mesh check:** r = 0.15 and 0.52 m are re-run on the medium mesh. The check passes if the cut between them changes by less than 5 points from the coarse value. If it fails, the medium values are used and the failure is reported.
+5. **Skirt sensitivity:** r = 0.15 and 0.52 m are re-run with the skirt at 0.30 m, and the change in the cut is reported.
+6. **Fuel:** the cut replaces the assumed range in `../estimate.py` (`--drag-cut`).
 
 ## Setup (once)
 
