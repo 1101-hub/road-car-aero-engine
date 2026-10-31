@@ -1,0 +1,30 @@
+{
+ "_about": "Tape measurements of two parked KSRTC buses, taken by Amulya on 31 October 2026 with the method in bus/measuring_guide.html. All lengths in cm. One reading per point. Front photos of both buses were taken. NEITHER BUS IS ONE OF THE TWO INTERCITY TYPES MODELLED (Ashwamedha Classic, Karnataka Sarige): KA-09 F-5712 is a Mysuru city bus and KA-42 F-1976 appears to be one. The readings show how round KMS city-bus fronts are; they are not the intercity bus's radius.",
+ "_method": {
+  "corner_gap": "Carpenter's square pressed flat against the front and the side of the body; gap d measured from the square's inside corner straight to the body along the 45-degree line. For a circular corner tangent to both faces, r = d / (sqrt(2) - 1) = 2.414 d. If the front face is itself curved across the width, the square cannot lie flat on it and d reads high.",
+  "heights": "Road to the lowest edge of the body panel. 'full_rear' is at the very back end of the body.",
+  "bumper_bottom": "Road to the lower edge of the front bumper (written 'Ground' in the field notes).",
+  "front_overhang": "Front of the bus to the centre of the front wheel, measured in pieces and added."
+ },
+ "buses": {
+  "KA-42 F-1976": {
+   "identity": "Tata chassis (badge), KMS body (badge), blue livery. Written as 'Blue Karnataka Sarige' in the field notes, but the front door beside the driver and the grab poles inside suggest a city or suburban bus; type not confirmed.",
+   "city_bus": true,
+   "corner_gap": {"1.5 m": {"right": 13, "left": 13}, "1.0 m": {"right": 14, "left": 14}},
+   "bumper_bottom": 48,
+   "body_bottom": {"front": 41, "middle": 49, "rear": 62, "full_rear": 66},
+   "front_overhang_pieces": [96, 127],
+   "front_overhang": 223
+  },
+  "KA-09 F-5712": {
+   "identity": "Ashok Leyland chassis (badge), KMS body (badge). 'Nagara Saarige' (city transport) under the windscreen, the Mysuru city transport logo and a Kuvempunagar depot route board: a KSRTC Mysuru city bus. Written as 'KMS Ashok Leyland' in the field notes. Front overhang 243 cm, close to the Viking chassis's published 240 cm.",
+   "city_bus": true,
+   "corner_gap": {"1.5 m": {"right": 14, "left": 14}, "1.0 m": {"right": 11, "left": 11}},
+   "bumper_bottom": 24,
+   "body_bottom": {"front": 20, "middle": 34, "rear": 40, "full_rear": 44},
+   "front_overhang_pieces": [80, 110, 53],
+   "front_overhang": 243
+  }
+ },
+ "not_yet_measured": ["an Ashwamedha Classic and a Karnataka Sarige (the intercity types modelled)", "roof-front edge radius (far side-on photo)", "tyre size", "bumper protrusion"]
+}

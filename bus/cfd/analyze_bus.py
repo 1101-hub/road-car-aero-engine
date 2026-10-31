@@ -1,12 +1,15 @@
 """
 Results of the bus front-rounding sweep, as fixed in README.md (step 2).
 
-    python bus/cfd/analyze_bus.py                  # today's radius 0.15 m (photo estimate)
-    python bus/cfd/analyze_bus.py --today 0.12     # once the radius is measured
+    python bus/cfd/analyze_bus.py                  # photo estimate and measured buses
+    python bus/cfd/analyze_bus.py --today 0.20     # any other radius (m)
 
 Cd is the mean over the last 500 iterations (analyze.read_cd). The cut from
 today's radius r1 to a fairing radius r2 is (Cd(r1) - Cd(r2)) / Cd(r1). Cd at
-a radius between computed ones is interpolated linearly.
+a radius between computed ones is interpolated linearly. Today's radius of the
+intercity bus is the photo estimate, 0.15 m, until one is measured. Each
+measured bus (../data/ksrtc_measurements.json) is read at the mean of its four
+corner readings, r = 2.414 x gap; so far these are city buses only.
 """
 
 import argparse
@@ -36,10 +39,23 @@ def collect():
     return res
 
 
+def measured_radii():
+    """Mean corner radius (m) of each measured bus."""
+    with open(os.path.join(HERE, "..", "data", "ksrtc_measurements.json")) as fh:
+        buses = json.load(fh)["buses"]
+    return {f"{name}{' (city bus)' if b['city_bus'] else ''}":
+            round(2.414 * float(np.mean([d for h in b["corner_gap"].values()
+                                         for d in h.values()])) / 100, 3)
+            for name, b in buses.items()}
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--today", type=float, default=0.15)
+    ap.add_argument("--today", type=float, nargs="+", default=None,
+                    help="today's radius in m (default: photo estimate and measured buses)")
     a = ap.parse_args()
+    today = ({f"r = {t}": t for t in a.today} if a.today else
+             {"intercity, photo estimate": 0.15} | measured_radii())
     res = collect()
     lines = ["KSRTC Ashwamedha Classic, front-rounding sweep at 75 km/h "
              "(Cd on W x (H - skirt), mean and SD over the last 500 iterations)", ""]
@@ -49,16 +65,19 @@ def main():
         lines.append(f"skirt {skirt / 100:.2f} m, {level} mesh")
         for r in radii:
             lines.append(f"  r = {r:.2f} m   Cd {d[r]['cd']:.4f} +/- {d[r]['cd_sd']:.4f}")
-        if len(radii) >= 2 and radii[0] <= a.today <= radii[-1]:
-            cd = lambda x: float(np.interp(x, radii, [d[q]["cd"] for q in radii]))
-            c1 = cd(a.today)
+        cd = lambda x: float(np.interp(x, radii, [d[q]["cd"] for q in radii]))
+        for name, t in today.items():
+            if len(radii) < 2 or not radii[0] <= t <= radii[-1]:
+                continue
+            c1 = cd(t)
+            lines.append(f"  {name}: today's r = {t:.3f} m, Cd {c1:.4f} (interpolated)")
             for r2 in radii:
-                if r2 > a.today:
+                if r2 > t:
                     cut = (c1 - cd(r2)) / c1 * 100
-                    lines.append(f"  cut from r = {a.today:.2f} to {r2:.2f} m: {cut:.1f}% "
+                    lines.append(f"    cut from r = {t:.3f} to {r2:.2f} m: {cut:.1f}% "
                                  f"(mesh uncertainty +/- {MESH_U} points; may be "
                                  f"{BIAS[0]}-{BIAS[1]} points too high)")
-                    out.setdefault(f"skirt{skirt}_{level}", {})[f"{a.today}->{r2}"] = cut
+                    out.setdefault(f"skirt{skirt}_{level}", {})[f"{name}: {t}->{r2}"] = cut
         lines.append("")
     # pre-registered mesh check: cut 0.15 -> 0.52 m, coarse against medium
     cuts = {lv: (d[0.15]["cd"] - d[0.52]["cd"]) / d[0.15]["cd"] * 100

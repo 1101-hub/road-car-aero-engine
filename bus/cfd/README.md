@@ -118,6 +118,20 @@ deviation over that window (`results_bus_sweep.txt`).
 - **The cut depends steeply on today's radius.** Linear interpolation between 0.15 and 0.30 m is a crude stand-in for a curve this steep. If the measured radius falls between them, more radii are needed there; that is a new run, planned separately.
 - **The model has none of the real bus's mirrors, wipers, destination board, bumper or windscreen recess, nor its wheel arches and underbody.** Any of these may make the flow separate on the real bus even with a rounder front.
 
+### First measured buses (31 October 2026): city buses, not the modelled type
+
+Two parked KSRTC buses with KMS bodies were measured (`../data/ksrtc_measurements.json`). Their photos show both to be city buses (KA-09 F-5712 is a Mysuru "Nagara Saarige"), not the intercity Ashwamedha Classic or Karnataka Sarige, so the plan's rule (read the curve at today's radius) is not applied to them.
+
+| Bus | Corner radius at 1.5 m / 1.0 m | Mean | Cut to 0.52 m | Diesel per bus per year |
+|---|---|---|---|---|
+| KA-42 F-1976 (Tata) | 0.31 / 0.34 m | 0.326 m | 7.9% | 670 L [511-873], 2.4% |
+| KA-09 F-5712 (Ashok Leyland) | 0.34 / 0.27 m | 0.302 m | 8.8% | 747 L [569-972], 2.6% |
+
+- Each radius is 2.414 times a gap read to the nearest cm, so one reading is uncertain by about ±1.2 cm of radius at least.
+- Both fronts are about twice as round as the 0.15 m estimated from photos of the intercity buses, and lie past the steep part of the curve.
+- If the intercity bodies are built like these, rounding their fronts further saves about 8-9% of drag. If they are near 0.15 m, it saves 41-47%. The intercity buses still have to be measured.
+- The diesel figures use `../estimate.py --drag-cut` (`../results/scenario_drag_cut_8pct.txt`, `_9pct.txt`), which assumes intercity running on the Mysuru-Bengaluru expressway. City buses run slower, where drag matters less.
+
 ## Setup (once)
 
 1. In an administrator PowerShell, install Ubuntu on D: (C: is nearly full):
