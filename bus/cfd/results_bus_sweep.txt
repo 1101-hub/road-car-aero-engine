@@ -1,0 +1,11 @@
+KSRTC Ashwamedha Classic, front-rounding sweep at 75 km/h (Cd on W x (H - skirt), mean and SD over the last 500 iterations)
+
+skirt 0.40 m, coarse mesh
+  r = 0.00 m   Cd 0.9339 +/- 0.0065
+  r = 0.15 m   Cd 0.6451 +/- 0.0077
+  r = 0.30 m   Cd 0.3778 +/- 0.0048
+  r = 0.52 m   Cd 0.3444 +/- 0.0006
+  cut from r = 0.15 to 0.30 m: 41.4% (mesh uncertainty +/- 2.8 points; may be 1.5-3.7 points too high)
+  cut from r = 0.15 to 0.52 m: 46.6% (mesh uncertainty +/- 2.8 points; may be 1.5-3.7 points too high)
+
+Mesh check: waiting for the medium-mesh runs of r = 0.15 and 0.52 m

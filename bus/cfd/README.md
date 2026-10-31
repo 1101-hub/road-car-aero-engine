@@ -81,6 +81,43 @@ writes the case at 75 km/h.
 5. **Skirt sensitivity:** r = 0.15 and 0.52 m are re-run with the skirt at 0.30 m, and the change in the cut is reported.
 6. **Fuel:** the cut replaces the assumed range in `../estimate.py` (`--drag-cut`).
 
+### Result of the coarse sweep (31 October 2026)
+
+Steps 1-3 and 6 of the plan. Steps 4 (mesh check) and 5 (skirt) have not run
+yet. Cd is the mean over the last 500 iterations and the ± is its standard
+deviation over that window (`results_bus_sweep.txt`).
+
+| r | r/W | Cells | Cd (on W × (H − skirt) = 7.85 m²) |
+|---|---|---|---|
+| 0 (square) | 0 | 2.45M | 0.934 ± 0.007 |
+| 0.15 m | 0.058 | 2.46M | 0.645 ± 0.008 |
+| 0.30 m | 0.115 | 2.46M | 0.378 ± 0.005 |
+| 0.52 m | 0.200 | 2.45M | 0.344 ± 0.001 |
+
+- **Cut from r = 0.15 m** (taken as today's radius until measured):
+  - to 0.30 m: 41.4%;
+  - to 0.52 m: 46.6%.
+
+  Each carries ±2.8 points of mesh uncertainty and may be 1.5-3.7 points too high.
+- **Convergence:** in every run the mean Cd over iterations 1001-1250 and 1251-1500 differs by 0.007 or less (largest at r = 0.30 m). All four meshes pass checkMesh.
+- **Fuel** (`../estimate.py --drag-cut`), per bus per year, median [5th-95th percentile]:
+
+  | Cut | File | Diesel | Share of the bus's diesel |
+  |---|---|---|---|
+  | to 0.30 m, 41.4% | `../results/scenario_drag_cut_41pct.txt` | 3,512 L [2,676-4,574] | 12.4% |
+  | to 0.52 m, 46.6% | `../results/scenario_drag_cut_47pct.txt` | 3,953 L [3,013-5,148] | 14.0% |
+  | 34.9% | `../results/scenario_drag_cut_35pct.txt` | 2,961 L [2,256-3,856] | 10.5% |
+
+  The 34.9% case is the cut to 0.30 m less both the mesh uncertainty and the largest bias.
+
+**Limits of this result:**
+- **Most of the drop lies between 0.15 and 0.30 m.**
+  - Cd falls from 0.645 to 0.378 there. A drop of this size suggests that the flow separates at the front corners at r = 0.15 m and stays attached at 0.30 m. This has not been checked in the flow fields.
+  - The NASA validation tested only the two ends of the curve, square and r/W = 0.2. How well the solver places the switch between separated and attached flow has not been tested against a measurement.
+  - The switch is sensitive to the mesh at the corners, the Reynolds number and the oncoming turbulence. The medium-mesh check (step 4) at r = 0.15 m tests the mesh part.
+- **The cut depends steeply on today's radius.** Linear interpolation between 0.15 and 0.30 m is a crude stand-in for a curve this steep. If the measured radius falls between them, more radii are needed there; that is a new run, planned separately.
+- **The model has none of the real bus's mirrors, wipers, destination board, bumper or windscreen recess, nor its wheel arches and underbody.** Any of these may make the flow separate on the real bus even with a rounder front.
+
 ## Setup (once)
 
 1. In an administrator PowerShell, install Ubuntu on D: (C: is nearly full):
