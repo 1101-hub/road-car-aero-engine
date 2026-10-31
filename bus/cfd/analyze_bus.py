@@ -25,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from analyze import read_cd                                         # noqa: E402
 
+SWEEP = (0.0, 0.15, 0.30, 0.52)   # m: the radii of the full sweep (step 1)
 MESH_U = 2.8                  # points: the van's fine-mesh GCI (step 1)
 BIAS = (1.5, 3.7)             # points: possible overstatement found on the van
 
@@ -67,7 +68,9 @@ def main():
             lines.append(f"  r = {r:.2f} m   Cd {d[r]['cd']:.4f} +/- {d[r]['cd_sd']:.4f}")
         cd = lambda x: float(np.interp(x, radii, [d[q]["cd"] for q in radii]))
         for name, t in today.items():
-            if len(radii) < 2 or not radii[0] <= t <= radii[-1]:
+            # a check run holds only some radii; a line drawn between them would
+            # cross the steep part of the curve, so it is read only where computed
+            if not (set(SWEEP) <= set(radii) and radii[0] <= t <= radii[-1]) and t not in radii:
                 continue
             c1 = cd(t)
             lines.append(f"  {name}: today's r = {t:.3f} m, Cd {c1:.4f} (interpolated)")

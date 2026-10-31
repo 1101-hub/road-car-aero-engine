@@ -15,5 +15,8 @@ skirt 0.40 m, coarse mesh
 
 skirt 0.40 m, medium mesh
   r = 0.15 m   Cd 0.6359 +/- 0.0074
+  r = 0.52 m   Cd 0.3402 +/- 0.0005
+  intercity, photo estimate: today's r = 0.150 m, Cd 0.6359 (interpolated)
+    cut from r = 0.150 to 0.52 m: 46.5% (mesh uncertainty +/- 2.8 points; may be 1.5-3.7 points too high)
 
-Mesh check: waiting for the medium-mesh runs of r = 0.15 and 0.52 m
+Mesh check (cut 0.15 -> 0.52 m): coarse 46.6%, medium 46.5%, change 0.1 points, PASS

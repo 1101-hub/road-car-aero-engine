@@ -114,9 +114,20 @@ deviation over that window (`results_bus_sweep.txt`).
 - **Most of the drop lies between 0.15 and 0.30 m.**
   - Cd falls from 0.645 to 0.378 there. A drop of this size suggests that the flow separates at the front corners at r = 0.15 m and stays attached at 0.30 m. This has not been checked in the flow fields.
   - The NASA validation tested only the two ends of the curve, square and r/W = 0.2. How well the solver places the switch between separated and attached flow has not been tested against a measurement.
-  - The switch is sensitive to the mesh at the corners, the Reynolds number and the oncoming turbulence. The medium-mesh check (step 4) at r = 0.15 m tests the mesh part.
+  - The switch is sensitive to the mesh at the corners, the Reynolds number and the oncoming turbulence. The medium-mesh check (step 4, below) tests the mesh part and passed; the Reynolds number and turbulence parts remain untested.
 - **The cut depends steeply on today's radius.** Linear interpolation between 0.15 and 0.30 m is a crude stand-in for a curve this steep. If the measured radius falls between them, more radii are needed there; that is a new run, planned separately.
 - **The model has none of the real bus's mirrors, wipers, destination board, bumper or windscreen recess, nor its wheel arches and underbody.** Any of these may make the flow separate on the real bus even with a rounder front.
+
+### Mesh check (step 4): passed (31 October 2026)
+
+| Mesh | Cells (r = 0.15 m) | Cd, r = 0.15 m | Cd, r = 0.52 m | Cut 0.15 → 0.52 m |
+|---|---|---|---|---|
+| coarse, h0 = 0.80 m | 2.46M | 0.645 ± 0.008 | 0.344 ± 0.001 | 46.6% |
+| medium, h0 = 0.64 m | 4.31M | 0.636 ± 0.007 | 0.340 ± 0.001 | 46.5% |
+
+- The cut changes by 0.1 points, against the 5-point limit.
+- Cd at r = 0.15 m stays high on the finer mesh (0.636 against 0.645), so the high drag at that radius does not come from the coarse mesh.
+- Both medium runs pass checkMesh, and their Cd over iterations 1001-1250 and 1251-1500 differs by 0.002 or less.
 
 ### First measured buses (31 October 2026): city buses, not the modelled type
 
