@@ -5,18 +5,18 @@ skirt 0.40 m, coarse mesh
   r = 0.15 m   Cd 0.6451 +/- 0.0077
   r = 0.30 m   Cd 0.3778 +/- 0.0048
   r = 0.52 m   Cd 0.3444 +/- 0.0006
-  intercity, photo estimate: today's r = 0.150 m, Cd 0.6451 (interpolated)
+  Ashwamedha Classic, photo estimate: today's r = 0.150 m, Cd 0.6451 (interpolated)
     cut from r = 0.150 to 0.30 m: 41.4% (mesh uncertainty +/- 2.8 points; may be 1.5-3.7 points too high)
     cut from r = 0.150 to 0.52 m: 46.6% (mesh uncertainty +/- 2.8 points; may be 1.5-3.7 points too high)
-  KA-42 F-1976 (city bus): today's r = 0.326 m, Cd 0.3738 (interpolated)
+  KA-42 F-1976 (older KMS body): today's r = 0.326 m, Cd 0.3738 (interpolated)
     cut from r = 0.326 to 0.52 m: 7.9% (mesh uncertainty +/- 2.8 points; may be 1.5-3.7 points too high)
-  KA-09 F-5712 (city bus): today's r = 0.302 m, Cd 0.3775 (interpolated)
+  KA-09 F-5712 (older KMS body): today's r = 0.302 m, Cd 0.3775 (interpolated)
     cut from r = 0.302 to 0.52 m: 8.8% (mesh uncertainty +/- 2.8 points; may be 1.5-3.7 points too high)
 
 skirt 0.40 m, medium mesh
   r = 0.15 m   Cd 0.6359 +/- 0.0074
   r = 0.52 m   Cd 0.3402 +/- 0.0005
-  intercity, photo estimate: today's r = 0.150 m, Cd 0.6359 (interpolated)
+  Ashwamedha Classic, photo estimate: today's r = 0.150 m, Cd 0.6359 (interpolated)
     cut from r = 0.150 to 0.52 m: 46.5% (mesh uncertainty +/- 2.8 points; may be 1.5-3.7 points too high)
 
 Mesh check (cut 0.15 -> 0.52 m): coarse 46.6%, medium 46.5%, change 0.1 points, PASS

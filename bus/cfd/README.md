@@ -129,9 +129,12 @@ deviation over that window (`results_bus_sweep.txt`).
 - Cd at r = 0.15 m stays high on the finer mesh (0.636 against 0.645), so the high drag at that radius does not come from the coarse mesh.
 - Both medium runs pass checkMesh, and their Cd over iterations 1001-1250 and 1251-1500 differs by 0.002 or less.
 
-### First measured buses (31 October 2026): city buses, not the modelled type
+### First measured buses (31 October 2026): older KMS bodies
 
-Two parked KSRTC buses with KMS bodies were measured (`../data/ksrtc_measurements.json`). Their photos show both to be city buses (KA-09 F-5712 is a Mysuru "Nagara Saarige"), not the intercity Ashwamedha Classic or Karnataka Sarige, so the plan's rule (read the curve at today's radius) is not applied to them.
+Two parked KSRTC buses with KMS bodies were measured (`../data/ksrtc_measurements.json`).
+- **Service:** both run city or suburban services. KA-09 F-5712 is a Mysuru "Nagara Saarige".
+- **Representativeness:** the measurer reports that Mysuru's buses are not one type. Most are older buses with the same KMS bodies on city and intercity services, so these two stand for them. This is a field observation, not a published source. It is consistent with the fleet's average age of 8.8 years in Mysore Rural.
+- **Not covered:** the Ashwamedha Classic is a much boxier body and has not been measured. The CFD model takes its dimensions, and its result still rests on the 0.15 m photo estimate.
 
 | Bus | Corner radius at 1.5 m / 1.0 m | Mean | Cut to 0.52 m | Diesel per bus per year |
 |---|---|---|---|---|
@@ -139,9 +142,9 @@ Two parked KSRTC buses with KMS bodies were measured (`../data/ksrtc_measurement
 | KA-09 F-5712 (Ashok Leyland) | 0.34 / 0.27 m | 0.302 m | 8.8% | 747 L [569-972], 2.6% |
 
 - Each radius is 2.414 times a gap read to the nearest cm, so one reading is uncertain by about ±1.2 cm of radius at least.
-- Both fronts are about twice as round as the 0.15 m estimated from photos of the intercity buses, and lie past the steep part of the curve.
-- If the intercity bodies are built like these, rounding their fronts further saves about 8-9% of drag. If they are near 0.15 m, it saves 41-47%. The intercity buses still have to be measured.
-- The diesel figures use `../estimate.py --drag-cut` (`../results/scenario_drag_cut_8pct.txt`, `_9pct.txt`), which assumes intercity running on the Mysuru-Bengaluru expressway. City buses run slower, where drag matters less.
+- Both fronts are about twice as round as the 0.15 m photo estimate, and lie past the steep part of the curve. Rounding them further to 0.52 m cuts drag by 8-9%.
+- An Ashwamedha Classic near 0.15 m would gain 41-47% from the same rounding. Its corners have to be measured before this result can be stated.
+- The diesel figures use `../estimate.py --drag-cut` (`../results/scenario_drag_cut_8pct.txt`, `_9pct.txt`), which assumes intercity running on the Mysuru-Bengaluru expressway. On city services, which run slower, the saving per bus is smaller.
 
 ## Setup (once)
 

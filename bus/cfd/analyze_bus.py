@@ -7,9 +7,9 @@ Results of the bus front-rounding sweep, as fixed in README.md (step 2).
 Cd is the mean over the last 500 iterations (analyze.read_cd). The cut from
 today's radius r1 to a fairing radius r2 is (Cd(r1) - Cd(r2)) / Cd(r1). Cd at
 a radius between computed ones is interpolated linearly. Today's radius of the
-intercity bus is the photo estimate, 0.15 m, until one is measured. Each
+Ashwamedha Classic is the photo estimate, 0.15 m, until one is measured. Each
 measured bus (../data/ksrtc_measurements.json) is read at the mean of its four
-corner readings, r = 2.414 x gap; so far these are city buses only.
+corner readings, r = 2.414 x gap; so far these are older KMS bodies only.
 """
 
 import argparse
@@ -44,7 +44,7 @@ def measured_radii():
     """Mean corner radius (m) of each measured bus."""
     with open(os.path.join(HERE, "..", "data", "ksrtc_measurements.json")) as fh:
         buses = json.load(fh)["buses"]
-    return {f"{name}{' (city bus)' if b['city_bus'] else ''}":
+    return {f"{name} ({b['body']} body)":
             round(2.414 * float(np.mean([d for h in b["corner_gap"].values()
                                          for d in h.values()])) / 100, 3)
             for name, b in buses.items()}
@@ -56,7 +56,7 @@ def main():
                     help="today's radius in m (default: photo estimate and measured buses)")
     a = ap.parse_args()
     today = ({f"r = {t}": t for t in a.today} if a.today else
-             {"intercity, photo estimate": 0.15} | measured_radii())
+             {"Ashwamedha Classic, photo estimate": 0.15} | measured_radii())
     res = collect()
     lines = ["KSRTC Ashwamedha Classic, front-rounding sweep at 75 km/h "
              "(Cd on W x (H - skirt), mean and SD over the last 500 iterations)", ""]

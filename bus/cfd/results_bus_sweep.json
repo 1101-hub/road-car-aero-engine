@@ -35,13 +35,13 @@
  },
  "cuts": {
   "skirt40_coarse": {
-   "intercity, photo estimate: 0.15->0.3": 41.43765555038536,
-   "intercity, photo estimate: 0.15->0.52": 46.620045157248214,
-   "KA-42 F-1976 (city bus): 0.326->0.52": 7.885996248799729,
-   "KA-09 F-5712 (city bus): 0.302->0.52": 8.775966213632325
+   "Ashwamedha Classic, photo estimate: 0.15->0.3": 41.43765555038536,
+   "Ashwamedha Classic, photo estimate: 0.15->0.52": 46.620045157248214,
+   "KA-42 F-1976 (older KMS body): 0.326->0.52": 7.885996248799729,
+   "KA-09 F-5712 (older KMS body): 0.302->0.52": 8.775966213632325
   },
   "skirt40_medium": {
-   "intercity, photo estimate: 0.15->0.52": 46.502719762216465
+   "Ashwamedha Classic, photo estimate: 0.15->0.52": 46.502719762216465
   }
  }
 }
