@@ -406,6 +406,12 @@ def export_web(html_path: str = "web/flow_explorer.html",
                               GX.ravel(), GY.ravel())
         U, V = u / V_REF, v / V_REF
 
+        # Primary stagnation point: search the nose only. In attached potential
+        # flow the tail recovers to Cp near 1 as well, so a search over the
+        # whole body can return the back of the car.
+        nose = np.where(pg["xc"] < 0.15)[0]
+        i_stag = int(nose[np.argmax(result["Cp"][nose])])
+
         body_path = MplPath(coords)
         wake_poly = _wake_polygon(coords, meta, sep, pg, g["x_hi"])
         mask = np.zeros(len(pts), dtype=np.uint8)
@@ -422,8 +428,8 @@ def export_web(html_path: str = "web/flow_explorer.html",
                   for x, y in coords[::2]],
             wake=[[round(float(x), 4), round(float(y), 4)]
                   for x, y in wake_poly],
-            stag=[round(float(pg["xc"][int(np.argmax(result["Cp"]))]), 4),
-                  round(float(pg["yc"][int(np.argmax(result["Cp"]))]), 4)],
+            stag=[round(float(pg["xc"][i_stag]), 4),
+                  round(float(pg["yc"][i_stag]), 4)],
             sep=[round(float(pg["xc"][sep]), 4),
                  round(float(pg["yc"][sep]), 4)],
             Cd=round(numbers["Cd"], 4),

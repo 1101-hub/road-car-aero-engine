@@ -68,3 +68,17 @@ def test_flow_explorer_numbers_match_the_solver():
 
 def test_page_knows_the_diesel_price(reco):
     assert reco["defaults"]["diesel_inr"] < reco["defaults"]["petrol_inr"]
+
+
+def test_stagnation_marker_is_on_the_nose():
+    for cfg in _payload("flow_explorer.html", "FLOW_DATA")["configs"]:
+        assert cfg["stag"][0] < 0.15, cfg["id"]
+
+
+def test_suggested_sets_match_the_combination_table(reco):
+    """The page shows a suggested set and the same parts switched on by hand
+    as one number, so the two tables have to agree."""
+    for car in reco["cars"]:
+        for tier in car["tiers"]:
+            mask = sum(1 << MOD_ORDER.index(m["id"]) for m in tier["mods"])
+            assert car["combos"][mask][0] == pytest.approx(tier["dCd"], abs=1e-4)

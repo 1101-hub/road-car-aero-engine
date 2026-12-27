@@ -72,8 +72,8 @@ def _tier_payload(car_key: str, sol, baseline_Cd: float,
         s = compute_savings(car_key, baseline_Cd, sol.Cd_final, ctx)
         rel = (sol.delta_Cd_unc / sol.delta_Cd) if sol.delta_Cd > 0 else 1.0
         contexts[ctx] = dict(
-            dL100=round(s.delta_L_per_100km, 4),
-            dL100_unc=round(s.delta_L_per_100km * rel, 4),
+            dL100=round(s.delta_L_per_100km, 6),
+            dL100_unc=round(s.delta_L_per_100km * rel, 6),
         )
 
     mods = []

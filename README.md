@@ -7,10 +7,10 @@ owner in India may fit them. It is the code behind the paper draft in
 [`paper/`](paper/). A second study, on the front shape of KSRTC intercity
 buses, is in [`bus/`](bus/).
 
-Two browser pages run on precomputed results from the model, with no install:
+The website runs on precomputed results from the model, with no install:
 
-- [Recommender](https://1101-hub.github.io/road-car-aero-engine/web/recommend.html): pick a car or enter its dimensions; get the parts, fuel saved with uncertainty, parts cost, payback and the legal check.
-- [Flow explorer](https://1101-hub.github.io/road-car-aero-engine/web/flow_explorer.html): the computed flow around ten car profiles and each car's drag budget.
+- [Aero parts calculator](https://1101-hub.github.io/road-car-aero-engine/web/recommend.html): pick a car or enter its size, switch parts on and off, and see the fuel saved with its uncertainty, the parts cost, the payback and the legal check.
+- [Airflow](https://1101-hub.github.io/road-car-aero-engine/web/flow_explorer.html): the computed flow around ten car profiles and each car's drag budget.
 
 ![Computed flow around the Maruti Suzuki Swift](output/flow_maruti_swift.png)
 
@@ -123,7 +123,7 @@ every run.
 - **Steady flow, no crosswind.**
 - **Photo reader.** It recovers Cd to 3.2% mean on silhouettes rendered from
   the model's own geometry. On the 100 real DrivAerML silhouettes it was
-  confident on none. The recommender's seven-landmark tap input has not been
+  confident on none. The calculator's seven-landmark tap input has not been
   tested on real photographs either.
 
 ## 3D panel solver
@@ -166,7 +166,9 @@ python -m pytest -q test                         # test suite
 ```
 core/        model: panel solver, geometry, parts, WLTC fuel, optimiser,
              compliance, costs, uncertainty, 3D solver, photo reader, coastdown
-web/         the two browser pages (self-contained HTML)
+index.html   sends visitors to the calculator
+web/         the website: calculator, airflow page, shared style and drawing
+             code, Anek Latin typeface (SIL Open Font License)
 test/        test suite
 paper/       paper draft, figure script, audit scripts, DrivAerML test
 bus/         KSRTC bus front-shape study (OpenFOAM)
