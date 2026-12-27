@@ -1,7 +1,7 @@
 # Source documents and datasets
 
-Downloaded copies live in `sources/` on the D: drive and are not committed
-(see `.gitignore`). Each can be fetched again from the link given.
+Downloaded copies live in `sources/`, which is not committed (see
+`.gitignore`). Each can be fetched again from the link given.
 
 | Folder | Document | Link |
 |---|---|---|
@@ -15,4 +15,4 @@ Downloaded copies live in `sources/` on the D: drive and are not committed
 | `sources/goel2016/` | Goel et al. (2016), Transportation Research Part D 44:254-265 | <https://doi.org/10.1016/j.trd.2015.05.006> |
 
 The DrivAerML geometries (about 142 MB per run) are kept outside the
-repository, also on D:, and are read by `paper/drivaerml/extract.py`.
+repository and are read by `paper/drivaerml/extract.py`.

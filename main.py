@@ -10,17 +10,14 @@ Run this file to execute the full pipeline:
 Or target a specific car and context:
     python main.py --car maruti_swift --context highway
     python main.py --car tata_nexon --context city
-    python main.py --list
+    python main.py --list                  # the ten car keys
+    python main.py --validate-only
+    python main.py --car tata_nexon --legal-only
 
-Available car keys:
-    maruti_swift, hyundai_i20, tata_altroz
-    honda_city, maruti_dzire
-    tata_nexon, hyundai_creta, mahindra_scorpio_n
-
-Available contexts:
-    city      — urban driving (<56 km/h, WLTP low phase)
-    highway   — rural + motorway (>97 km/h)
-    mixed     — full WLTP cycle (default, most realistic)
+Contexts:
+    city      — WLTC low phase
+    highway   — WLTC high and extra-high phases
+    mixed     — full WLTC (default)
 
 Author      : Amulya
 Methodology : 2D source panel method + separation model + WLTP integration

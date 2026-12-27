@@ -146,14 +146,21 @@ Two parked KSRTC buses with KMS bodies were measured (`../data/ksrtc_measurement
 - An Ashwamedha Classic near 0.15 m would gain 41-47% from the same rounding. Its corners have to be measured before this result can be stated.
 - The diesel figures use `../estimate.py --drag-cut` (`../results/scenario_drag_cut_8pct.txt`, `_9pct.txt`), which assumes intercity running on the Mysuru-Bengaluru expressway. On city services, which run slower, the saving per bus is smaller.
 
-## Setup (once)
+## Setup and running
 
-1. In an administrator PowerShell, install Ubuntu on D: (C: is nearly full):
-   `wsl --install Ubuntu --location "D:\WSL\Ubuntu"`
-   - If `--location` is rejected, run `wsl --update` first.
-   - Restart if asked, then open Ubuntu and choose a username and password.
-2. In the Ubuntu terminal:
-   `bash /mnt/d/PythonProject/bus/cfd/setup_openfoam.sh`
+The runs use the native Windows build of OpenFOAM v2412 (ESI) with Microsoft
+MPI, driven from Git Bash. `of.sh` sets the OpenFOAM environment and runs one
+command in a case folder:
 
-`C:\Users\<you>\.wslconfig` gives WSL 12 GB of RAM and 12 processors, and puts
-its swap file on D:.
+    bus/cfd/of.sh <case directory> <command> [arguments...]
+
+It looks for OpenFOAM under `$OFROOT` (default `/d/OpenFOAM/v2412`); set
+`OFROOT` if it is installed elsewhere.
+
+Commands run from the repository root.
+
+- NASA van: `python bus/cfd/geometry.py` writes the STLs, `python bus/cfd/make_case.py A_square medium` writes one case, `bash bus/cfd/run_all.sh` meshes and solves the cases in turn, and `python bus/cfd/analyze.py` applies the pass criteria.
+- Bus: `python bus/cfd/bus_geometry.py 0.15` writes the STL for a 0.15 m radius, `python bus/cfd/make_bus_case.py 0.15 coarse` writes the case, `bash bus/cfd/run_bus_sweep.sh` runs the pre-registered sweep, and `python bus/cfd/analyze_bus.py` reports the sweep and the mesh check.
+
+Case folders go in `runs/`, which is not committed. On a 10-core laptop a
+coarse bus case (about 2.45M cells) takes 1.8-4.9 h for 1,500 iterations.
