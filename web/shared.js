@@ -289,14 +289,14 @@ class Tunnel{
       c.fillStyle = "rgba(14,23,28,.82)"; c.fillRect(tx-(align==="center"?w/2:align==="right"?w:0)-6, ty-12, w+12, 22);
       c.fillStyle = "#fff"; c.fillText(text, tx, ty);
     };
-    mark(s.stag, small?4:-30, small?-34:-70, small?"Air stops":"Air stops here and pushes back", small?"left":"center");
-    mark(s.sep, small?10:26, small?-20:-34, small?"Air lets go":"Air lets go of the car here", small?"center":"left");
+    mark(s.stag, small?4:-30, small?-34:-70, small?"Air stops":"Air stops here", small?"left":"center");
+    mark(s.sep, small?10:26, small?-20:-34, small?"Air lets go":"Air lets go here", small?"center":"left");
   }
 }
 
 /* Drag table: one row per source, the part you remove shown in yellow. */
-const DRAG_ROWS = [["pressure","Low pressure behind the car"],["wheels","Turning wheels"],["underbody","Rough underside"],
-  ["friction","Air rubbing along the body"],["cooling","Air through the radiator"],["mirrors","Mirrors, rails and gaps"]];
+const DRAG_ROWS = [["pressure","Wake"],["wheels","Wheels"],["underbody","Underbody"],
+  ["friction","Skin friction"],["cooling","Cooling"],["mirrors","Mirrors, gaps"]];
 function dragTable(before, after){
   const total = DRAG_ROWS.reduce((t,[k]) => t+before[k], 0), max = Math.max(...DRAG_ROWS.map(([k]) => before[k])), any = !!after;
   return '<table class="drag"><thead><tr><th scope="col">Source</th><th scope="col"><span class="sr">Size</span></th>'

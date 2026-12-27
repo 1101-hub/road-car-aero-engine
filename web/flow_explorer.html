@@ -21,10 +21,7 @@
   .facts{margin:20px 0 0}
   .facts div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--line)}
   .facts dt{color:var(--ink-2)} .facts dd{margin:0;font-weight:600;text-align:right}
-  .read{margin-top:72px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 48px}
-  .read h2{grid-column:1/-1}
-  .read p{margin-top:8px;color:var(--ink-2)}
-  @media (max-width:900px){.split,.read{grid-template-columns:minmax(0,1fr)} .read{gap:26px;margin-top:56px}}
+  @media (max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
   @media (max-width:640px){
     .intro{padding:24px 0 16px} .intro p{font-size:17px}
     .chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px 12px;padding:3px 16px;scrollbar-width:none}
@@ -42,14 +39,14 @@
 
 <main class="wrap">
   <div class="intro">
-    <h1>Watch the air go around your car</h1>
-    <p>Pick a car, then point at or tap the air to read its speed and pressure.</p>
+    <h1>Air around your car</h1>
+    <p>Tap the air to read its speed.</p>
   </div>
   <div class="chips" id="chips" role="group" aria-label="Choose a car"></div>
   <section class="stage" aria-label="Airflow">
     <div class="tunnel"><canvas id="tunnel" role="img"></canvas><div class="probe num" id="probe" hidden></div></div>
     <div class="under">
-      <p class="note">Orange air pushes on the car. Blue air pulls on it. The smoke lines bunch up where the air speeds up.</p>
+      <p class="note">Orange pushes, blue pulls. Computed from the side shape only; the wheels, road and swirl are drawn on.</p>
       <div class="tools"><button class="btn" id="btnField" aria-pressed="true">Pressure</button><button class="btn" id="btnNotes" aria-pressed="true">Labels</button><button class="btn" id="btnPlay">Pause</button></div>
     </div>
   </section>
@@ -58,21 +55,12 @@
     <div>
       <h2 id="carName"></h2>
       <div class="cd num" id="cd"></div>
-      <p class="muted">Drag coefficient from the model at 100 km/h. Lower is better.</p>
+      <p class="muted">Drag coefficient (Cd). Lower is better.</p>
       <dl class="facts num" id="facts"></dl>
     </div>
     <div id="drag"></div>
   </section>
 
-  <section class="read">
-    <h2>What you are looking at</h2>
-    <div><h3>The nose</h3><p>Air hits the nose and stops. That is the highest pressure on the car, and it pushes the car back.</p></div>
-    <div><h3>The roof</h3><p>Air speeds up over the roof, and faster air has lower pressure. Here it mostly pulls the car up, which costs little fuel.</p></div>
-    <div><h3>The wake</h3><p>At the back the air can't turn the corner and lets go. It leaves a pocket of low pressure that the car drags along. In these ten cars that pocket is <span id="wakeSpan"></span> of the drag.</p></div>
-    <div><h3>Why the City does best</h3><p>Its roof slopes down to a boot, so the back of the car that faces the wake is small. A hatchback ends in a tall flat wall.</p></div>
-    <div><h3>What a side view misses</h3><p>From the side an SUV and a hatchback look much alike, so the model gives them similar drag. Real SUVs have more, from square corners, roof rails and big mirrors.</p></div>
-    <div><h3>What is computed</h3><p>The smoke lines and pressure come from the solver, for the side shape alone. The wheels, windows, road and the swirl behind the car are drawn on. The solver has no road in it.</p></div>
-  </section>
 </main>
 
 <footer class="foot"><div class="wrap">
@@ -104,15 +92,13 @@ function select(i){
   $("carName").textContent = c.display.replace(/, 5th gen/, "");
   $("cd").textContent = c.Cd.toFixed(3);
   $("facts").innerHTML = [["Air lets go at", Math.round(c.sep[0]*100) + "% of the car's length"],
-    ["Pressure behind the car (Cp)", c.Cpb.toFixed(2).replace("-", "\u2212")]].map(([a,b]) => "<div><dt>" + a + "</dt><dd>" + b + "</dd></div>").join("");
+    ["Pressure behind (Cp)", c.Cpb.toFixed(2).replace("-", "\u2212")]].map(([a,b]) => "<div><dt>" + a + "</dt><dd>" + b + "</dd></div>").join("");
   $("drag").innerHTML = dragTable(c.budget);
 }
 D.configs.forEach((c, i) => {
   const b = document.createElement("button"); b.textContent = short(c); b.title = c.display;
   b.addEventListener("click", () => select(i)); $("chips").appendChild(b);
 });
-const shares = D.configs.map(c => Math.round(c.budget.pressure/c.Cd*100));
-$("wakeSpan").textContent = Math.min(...shares) + "\u2013" + Math.max(...shares) + "%";
 
 const sync = () => { $("btnPlay").textContent = tunnel.playing ? "Pause" : "Play";
   $("btnField").setAttribute("aria-pressed", tunnel.field); $("btnNotes").setAttribute("aria-pressed", tunnel.notes); };
@@ -126,8 +112,8 @@ function read(e){
   const wx = tunnel.v[0]+x/tunnel.k, wy = tunnel.v[3]-y/tunnel.k, m = tunnel.sample(wx, wy, o);
   if (m === 1 || m === 3 || wy < 0){ probe.hidden = true; return; }
   const v = Math.hypot(o[0], o[1]), cp = 1-v*v;
-  probe.innerHTML = m === 2 ? "<b>Wake</b><br>Low pressure, pulls the car back"
-    : "<b>" + Math.round(v*100) + " km/h</b> past a car doing 100<br>" + (Math.abs(cp) < .04 ? "Normal pressure" : cp > 0 ? "Higher pressure, pushes" : "Lower pressure, pulls") + " (Cp " + cp.toFixed(2).replace("-", "\u2212") + ")";
+  probe.innerHTML = m === 2 ? "<b>Wake</b><br>Pulls the car back"
+    : "<b>" + Math.round(v*100) + " km/h</b> at 100<br>" + (Math.abs(cp) < .04 ? "Normal pressure" : cp > 0 ? "Pushes" : "Pulls") + " (Cp " + cp.toFixed(2).replace("-", "\u2212") + ")";
   probe.hidden = false;
   probe.style.left = Math.max(6, Math.min(x+16, r.width-probe.offsetWidth-6)) + "px";
   probe.style.top = (y > r.height*.6 ? y-probe.offsetHeight-14 : y+16) + "px";

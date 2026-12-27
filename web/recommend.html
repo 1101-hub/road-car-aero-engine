@@ -83,7 +83,7 @@
 
   .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:20px 56px;margin-top:72px}
   .split p{margin-top:12px}
-  #co2Text{margin-top:4px}
+  .split .trees{margin:0} .split #treeText{margin-top:6px}
   .trees{display:flex;flex-wrap:wrap;gap:3px;margin-top:20px}
   .trees svg{width:22px;height:31px;color:var(--good)}
   .qa details{border-top:1px solid var(--line)}
@@ -125,8 +125,7 @@
 
 <main class="wrap">
   <div class="intro">
-    <h1>Which aero parts are worth fitting on your car?</h1>
-    <p>Pick your car. See what each part saves on fuel, what it costs, and whether the RTO has to know.</p>
+    <h1>Which aero parts save fuel on your car?</h1>
   </div>
 
   <section aria-label="Choose your car">
@@ -134,12 +133,8 @@
 
     <div class="panel" id="scanPanel" hidden>
       <h2>Read the size from a photo</h2>
-      <ol>
-        <li>Choose a photo taken straight from the side, with the whole car in it.</li>
-        <li>Drag the seven dots onto the car. The two tyre dots go where the tyres touch the road.</li>
-        <li>Add the wheelbase if you know it. It makes the size far more accurate.</li>
-      </ol>
-      <p class="muted">This is experimental: it has not been tested on real photos. The photo stays on your phone or computer.</p>
+      <p>Use a side-on photo. Drag the dots onto the car, with the tyre dots on the road.</p>
+      <p class="muted">Experimental. The photo never leaves your device.</p>
       <div class="row" style="margin-top:16px">
         <label class="btn main" for="scanFile">Choose a photo</label>
         <input type="file" id="scanFile" accept="image/*" class="sr">
@@ -172,8 +167,7 @@
         <div class="field"><label for="cH">Height <output id="cHOut"></output></label>
           <input type="range" id="cH" min="1.40" max="1.95" step="0.005" value="1.55"></div>
       </div>
-      <p class="muted">Width and height are on the spec sheet, without mirrors. The shape is borrowed from a typical car of
-        that body type, so the ranges below are wider by 15% to allow for it.</p>
+      <p class="muted">Uses a typical shape for the body type, so the error range is 15% wider.</p>
     </div>
   </section>
 
@@ -206,7 +200,7 @@
     </aside>
 
     <div class="parts">
-      <div class="head"><h2>Switch parts on and off</h2><button class="btn" id="clear">Clear all</button></div>
+      <div class="head"><h2>Parts</h2><button class="btn" id="clear">Clear all</button></div>
       <div class="plist" id="plist" role="group" aria-label="Parts"></div>
     </div>
   </section>
@@ -215,42 +209,27 @@
   <section class="split">
     <div>
       <h2>Where the drag comes from</h2>
-      <p id="dragText"></p>
-      <p class="muted" style="font-size:16px"><span class="key"></span>Left on the car &nbsp; <span class="key y"></span>Removed by your parts</p>
+      <p class="muted" style="font-size:16px"><span class="key"></span>Left &nbsp; <span class="key y"></span>Removed</p>
     </div>
     <div id="drag"></div>
   </section>
 
   <section class="split" id="co2sec">
-    <div>
-      <h2>Carbon kept out of the air</h2>
-    </div>
-    <div>
-      <p id="co2Text"></p>
-      <div class="trees" id="trees" aria-hidden="true"></div>
-    </div>
+    <h2 id="co2Text"></h2>
+    <div><div class="trees" id="trees" aria-hidden="true"></div><p class="muted" id="treeText"></p></div>
   </section>
 
   <section class="split">
-    <div><h2>Before you spend money</h2>
-      <p class="muted">What these numbers can and can't tell you.</p></div>
+    <h2>Before you buy</h2>
     <div class="qa">
-      <details open><summary>How sure are the savings?</summary>
-        <p>Each part's effect is held to the range measured in published wind-tunnel tests. The "give or take" covers that
-          range and the model's own error. It does not cover your engine: a more or less efficient one moves the saving by about 15%.</p>
-        <p>The model is much weaker at a car's <b>total</b> drag. Against the reported figures for six Indian cars it is about 9% off,
-          no better than guessing the average. Use it to compare parts, not cars.</p></details>
-      <details><summary>Do I need to tell the RTO?</summary>
-        <p>Under section 52 of the Motor Vehicles Act, a car should not be altered away from its registered details. Wheel covers
-          and a hidden floor panel don't change them. Splitters, skirts, spoilers and diffusers change the outside of the car, so ask first.</p>
-        <p>This is the project's own reading of the Act. It has not been checked by a lawyer, and fitting anything is at your own risk.</p></details>
-      <details><summary>Where do the prices come from?</summary>
-        <p>They are estimates of Indian aftermarket prices for parts you fit yourself. Labour is extra, and your city will differ.
-          Payback pairs the cheapest parts with the best saving, and the dearest parts with the worst.</p></details>
-      <details><summary>Can I check it on my own car?</summary>
-        <p>Yes. Coast in neutral on a flat, empty road while a GPS logger records your speed, before and after fitting the parts.
-          The <a href="https://github.com/1101-hub/road-car-aero-engine/blob/main/docs/COASTDOWN.md">road test guide</a> explains how to do it
-          safely, and how small a change each kind of logger can see.</p></details>
+      <details><summary>How accurate is it?</summary>
+        <p>Good for comparing parts, not cars. The ± covers the parts, but not your engine, which can move the saving by about 15%.</p></details>
+      <details><summary>Do I need the RTO?</summary>
+        <p>For anything that changes the outside of the car, ask first. This has not been checked by a lawyer. Fit parts at your own risk.</p></details>
+      <details><summary>Are the prices real?</summary>
+        <p>They are market estimates, without labour.</p></details>
+      <details><summary>Can I test my own car?</summary>
+        <p>Yes, with a <a href="https://github.com/1101-hub/road-car-aero-engine/blob/main/docs/COASTDOWN.md">coasting test</a> and a GPS logger.</p></details>
     </div>
   </section>
 </main>
@@ -273,12 +252,12 @@ const rs = v => "\u20b9" + fmt.format(Math.round(v));
 const LIFE = RECO.defaults.lifetime_yr, ORDER = RECO.mod_order;
 
 const BLURB = {
-  wheel_covers:"Smooth discs that clip over your wheels.",
-  underbody_panel:"A flat sheet under the car that covers the rough parts.",
-  front_splitter:"A low lip that sends air around the car, not under it.",
-  side_skirts:"Strips along the sills that keep air from leaking under the sides.",
-  rear_spoiler:"A small lip at the back that helps the air leave cleanly.",
-  rear_diffuser:"An angled panel under the tail that slows the air gently.",
+  wheel_covers:"Smooth discs over the wheels",
+  underbody_panel:"Flat sheet under the car",
+  front_splitter:"Low lip at the front",
+  side_skirts:"Strips below the doors",
+  rear_spoiler:"Small lip at the back",
+  rear_diffuser:"Angled panel under the tail",
 };
 const ICON = {
   hatchback:"M2 17V12.5Q2 11 5 10.4L12 9.4 19 3.4Q20 2.8 22 2.8H37Q39 2.8 40 5L41.6 11V17Z",
@@ -325,7 +304,7 @@ const years = y => y < 1 ? Math.max(1, Math.round(y*12)) + " months" : y.toFixed
 function payback(r){
   if (!r.n) return "\u2013";
   if (r.best > LIFE) return "Longer than " + LIFE + " years";
-  if (r.worst > LIFE) return years(r.best) + " at best, maybe never";
+  if (r.worst > LIFE) return years(r.best) + " or never";
   return r.best < 1 ? years(r.best) + " to " + years(r.worst) : r.best.toFixed(1) + " to " + years(r.worst);
 }
 const kg = v => v >= 1000 ? (v/1000).toFixed(1) + " tonnes" : Math.round(v/10)*10 + " kg";
@@ -378,8 +357,8 @@ $("btnField").addEventListener("click", e => { tunnel.set({field:!tunnel.field})
 syncPlay();
 function note(){
   $("flowNote").textContent = tunnel.field
-    ? "Orange air pushes on the car, blue air pulls on it. Computed from the side shape of a typical " + label() + "."
-    : "Smoke lines are computed from the side shape of a typical " + label() + ". Wheels, windows, road and the swirl behind the car are drawn on.";
+    ? "Orange pushes, blue pulls. Computed for a typical " + label() + "."
+    : "Computed for a typical " + label() + ". The swirl is a sketch.";
 }
 const label = () => ({hatchback:"hatchback", sedan:"sedan", suv:"SUV"})[st.car.archetype];
 
@@ -424,18 +403,17 @@ function render(){
   });
 
   /* result */
-  $("lead").textContent = r.n ? "With " + (r.n === 1 ? "this part" : "these " + r.n + " parts") + " your " + name + " saves about" : "Switch on a part to see what your " + name + " saves";
+  $("lead").textContent = r.n ? "Your " + name + " saves about" : "Switch on a part";
   st.goal = r.save; countTo(r.save);
-  $("range").textContent = r.n ? "Give or take " + rs(r.unc) + ". That's " + Math.round(r.litres) + " litres of " + c.fuel + " a year." : "";
-  $("facts").innerHTML = [["Cost of parts", r.n ? rs(r.lo) + "\u2013" + fmt.format(r.hi) : "\u2013"], ["Pays for itself in", payback(r)],
-    ["Less air drag", r.n ? (r.dCd/cdBase*100).toFixed(0) + "% \u00b1 " + Math.max(1, Math.round(r.dCd/cdBase*r.rel*100)) : "\u2013"]]
+  $("range").textContent = r.n ? "\u00b1 " + rs(r.unc) : "";
+  $("facts").innerHTML = [[c.fuel === "diesel" ? "Diesel saved" : "Petrol saved", r.n ? Math.round(r.litres) + " litres a year" : "\u2013"], ["Parts cost", r.n ? rs(r.lo) + "\u2013" + fmt.format(r.hi) : "\u2013"], ["Pays back in", payback(r)],
+    ["Less drag", r.n ? (r.dCd/cdBase*100).toFixed(0) + "% \u00b1 " + Math.max(1, Math.round(r.dCd/cdBase*r.rel*100)) : "\u2013"]]
     .map(([a,b]) => "<div><dt>" + a + "</dt><dd>" + b + "</dd></div>").join("");
-  const names = r.rto.map(o => o.label.toLowerCase()), list = names.length > 1 ? names.slice(0,-1).join(", ") + " and " + names.at(-1) : names[0];
   $("paper").innerHTML = !r.n ? "" : (r.ok
-    ? '<div class="paper ok"><b>No RTO paperwork.</b> These parts don\u2019t change your car\u2019s registered details.</div>'
-    : '<div class="paper rto"><b>Ask your RTO first.</b> The ' + list + (names.length > 1 ? " change" : " changes") + " the outside of the car.</div>")
-    + (r.bad ? '<p class="warn">This would beat the most aerodynamic car on sale. The model isn\u2019t reliable that far out.</p>' : "")
-    + (c.belly_ok === false ? '<p class="warn">Your car sits low. Measure the ground clearance before fitting anything underneath.</p>' : "");
+    ? '<div class="paper ok"><b>No RTO paperwork</b></div>'
+    : '<div class="paper rto"><b>Ask your RTO first</b></div>')
+    + (r.bad ? '<p class="warn">Too good to be true. Don\u2019t trust this one.</p>' : "")
+    + (c.belly_ok === false ? '<p class="warn">Low car. Check ground clearance first.</p>' : "");
 
   /* parts */
   for (const b of plist.children){
@@ -448,7 +426,7 @@ function render(){
       + '<span class="bl">' + BLURB[id] + "</span>"
       + '<span class="mt">' + (o.feasible ? '<span class="num">' + rs(o.cost_lo) + "\u2013" + fmt.format(o.cost_hi) + "</span>"
         + (o.legal === "ok" ? '<span class="tag ok">No paperwork</span>' : '<span class="tag rto">Ask RTO</span>')
-        : "Not enough ground clearance on this car.") + "</span>";
+        : "Car sits too low") + "</span>";
   }
 
   /* airflow */
@@ -459,14 +437,12 @@ function render(){
 
   /* drag */
   $("drag").innerHTML = dragTable(base.after, r.n ? r.after : null);
-  const share = Math.round(base.after.pressure/cdBase*100), wake = 1-ratio;
-  $("dragText").textContent = "About " + share + "% of the drag on your " + name + " is the low pressure left behind it, which sucks it backwards. "
-    + (!r.n ? "Switch on a part to see what it removes." : wake > .005 ? "Your parts cut that by " + Math.round(wake*100) + "%." : "These parts leave that alone. They work on the wheels and the underside, which are easier to fix.").replace(/They work on the wheels and the underside/, workOn(base, r));
 
   /* carbon */
   $("co2sec").hidden = !r.n;
   const trees = Math.max(1, Math.round(r.co2/(21*LIFE)));
-  $("co2Text").textContent = "Over " + LIFE + " years this set avoids about " + kg(r.co2) + " of CO\u2082. That is roughly what " + (trees === 1 ? "one grown tree takes" : trees + " grown trees take") + " in over the same time, counting 21 kg a year each.";
+  $("co2Text").textContent = kg(r.co2) + " less CO\u2082 in " + LIFE + " years";
+  $("treeText").textContent = "About " + trees + (trees === 1 ? " tree\u2019s" : " trees\u2019") + " worth, at 21 kg a year each";
   $("trees").innerHTML = '<svg viewBox="0 0 24 34"><path d="M12 1 19 12H16L21.500 20H17.500L23 28H1L6.500 20H2.500L8 12H5ZM10.500 28h3v5h-3z" fill="currentColor"/></svg>'.repeat(Math.min(trees, 40));
 
   /* driving inputs, phone bar, link */
@@ -475,11 +451,7 @@ function render(){
   $("priceLabel").textContent = c.fuel === "diesel" ? "Diesel price" : "Petrol price"; press($("ctx"), "ctx", st.ctx);
   $("barMoney").textContent = rs(r.save) + " a year"; $("barInfo").textContent = r.n ? "Parts " + rs(r.lo) + "\u2013" + fmt.format(r.hi) : "No parts fitted";
   clearTimeout(liveT);
-  liveT = setTimeout(() => { $("live").textContent = r.n ? "Saves about " + rs(r.save) + " a year, give or take " + rs(r.unc) : "No parts fitted"; if (ready) save(); }, 500);
-}
-function workOn(base, r){
-  const on = DRAG_ROWS.filter(([k]) => base.after[k]-r.after[k] > 1e-4).map(([k]) => ({wheels:"the wheels", underbody:"the underside"})[k]).filter(Boolean);
-  return "They work on " + (on.join(" and ") || "other sources");
+  liveT = setTimeout(() => { $("live").textContent = r.n ? "Saves about " + rs(r.save) + " a year, plus or minus " + rs(r.unc) : "No parts fitted"; if (ready) save(); }, 500);
 }
 
 /* ---- driving ---- */
